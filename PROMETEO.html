@@ -1,1249 +1,1838 @@
 <!DOCTYPE html>
 <html lang="es">
 <head>
-    <meta charset="UTF-8">
-    <meta name="viewport" content="width=device-width, initial-scale=1.0, user-scalable=no">
-    <title>RESS-Bio Advanced Digital Twin - Dr. Julio César Oporta Barrera</title>
-    <style>
-        :root {
-            --neon-blue: #00f3ff;
-            --neon-magenta: #ff006e;
-            --neon-green: #00ff66;
-            --titanium-black: #05070a;
-            --stealth-gray: #0f131a;
-            --panel-bg: rgba(7, 11, 18, 0.9);
-            --panel-border: rgba(0, 243, 255, 0.3);
-            --font-tactical: 'Courier New', Courier, monospace;
-        }
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Proyecto Prometeo · RESS-Bio &amp; Ágora Energética 3D</title>
+<style>
+  :root {
+    --bg: #0F172A;
+    --panel: rgba(15, 23, 42, 0.86);
+    --panel-solid: #0F172A;
+    --panel-border: rgba(79, 195, 247, 0.30);
+    --text: #F8FAFC;
+    --muted: #94A3B8;
+    --btn: #2563EB;
+    --btn-hover: #1D4ED8;
+    --success: #10B981;
+    --highlight: #8B5CF6;
+    --effect: #06B6D4;
+    --cyan: #4FC3F7;
+    --warn: #F59E0B;
+    --danger: #EF4444;
+  }
+  body.high-contrast {
+    --panel: rgba(2, 6, 23, 0.96);
+    --panel-border: #4FC3F7;
+    --muted: #CBD5E1;
+  }
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+  html, body {
+    width: 100%; height: 100%; overflow: hidden;
+    background: var(--bg); color: var(--text);
+    font-family: system-ui, -apple-system, "Segoe UI", Roboto, "Microsoft YaHei", "PingFang SC", sans-serif;
+    user-select: none;
+  }
+  body {
+    display: flex; flex-direction: column; height: 100vh; width: 100vw; overflow: hidden;
+  }
 
-        * {
-            box-sizing: border-box;
-            margin: 0;
-            padding: 0;
-            user-select: none;
-        }
+  /* Dedicated Non-Overlapping Header */
+  .app-header {
+    flex-shrink: 0; z-index: 30;
+    background: rgba(15, 23, 42, 0.94); backdrop-filter: blur(10px);
+    border-bottom: 1px solid var(--panel-border);
+    padding: 8px 12px;
+    display: flex; align-items: center; justify-content: space-between; gap: 10px; flex-wrap: wrap;
+  }
+  .header-left { display: flex; align-items: center; gap: 10px; flex-wrap: wrap; }
 
-        body {
-            background-color: var(--titanium-black);
-            color: #ffffff;
-            font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
-            overflow: hidden;
-            width: 100vw;
-            height: 100vh;
-        }
+  /* Author Badge - Top Left in Black */
+  .author-badge {
+    background: rgba(248, 250, 252, 0.98);
+    color: #000000;
+    padding: 6px 12px;
+    border-radius: 7px;
+    border: 1.5px solid #94A3B8;
+    box-shadow: 0 2px 10px rgba(0, 0, 0, 0.35);
+    font-size: 12.5px; font-weight: 800; letter-spacing: 0.2px;
+    display: flex; align-items: center; gap: 7px; white-space: nowrap;
+  }
+  .author-dot {
+    width: 8px; height: 8px; border-radius: 50%; background: var(--success);
+    box-shadow: 0 0 8px var(--success);
+  }
+  .title-pill {
+    display: flex; flex-direction: column; justify-content: center;
+  }
+  .title-pill h1 { font-size: 12.5px; font-weight: 700; color: var(--cyan); letter-spacing: 0.4px; line-height: 1.2; }
+  .title-pill span { font-size: 10px; color: var(--muted); line-height: 1.2; }
 
-        #app-container {
-            position: relative;
-            width: 100%;
-            height: 100%;
-            display: flex;
-            flex-direction: column;
-        }
+  .top-controls { display: flex; align-items: center; gap: 6px; flex-wrap: wrap; }
+  .lang-group, .cam-group, .module-group {
+    background: rgba(30, 41, 59, 0.7);
+    border: 1px solid var(--panel-border); border-radius: 7px;
+    padding: 3px; display: flex; gap: 3px; flex-wrap: wrap;
+  }
+  button {
+    background: rgba(30, 41, 59, 0.9); color: var(--text);
+    border: 1px solid rgba(148, 163, 184, 0.28); border-radius: 5px;
+    padding: 4px 8px; font-size: 11px; font-weight: 600; cursor: pointer;
+    transition: all 0.16s ease; white-space: nowrap;
+  }
+  button:hover { border-color: var(--cyan); color: #fff; }
+  button.active {
+    background: var(--btn); border-color: var(--cyan); color: #fff;
+    box-shadow: 0 0 8px rgba(37, 99, 235, 0.45);
+  }
+  button.btn-accent { background: var(--highlight); border-color: #A78BFA; }
+  button.btn-success { background: var(--success); border-color: #34D399; color: #052E16; }
+  button.btn-warn { background: rgba(245, 158, 11, 0.22); border-color: var(--warn); color: #FDE68A; }
 
-        #ar-video {
-            position: absolute;
-            top: 0;
-            left: 0;
-            width: 100%;
-            height: 100%;
-            object-fit: cover;
-            z-index: 1;
-            display: none;
-            transform: scaleX(-1);
-        }
+  /* Workspace: 3D Canvas + Non-Overlapping Side Drawers & Center Stage */
+  .workspace {
+    position: relative; flex: 1; min-height: 0; width: 100%;
+    display: flex; align-items: stretch; justify-content: space-between;
+    overflow: hidden;
+  }
+  #glcanvas {
+    position: absolute; inset: 0; width: 100%; height: 100%; display: block; cursor: grab; z-index: 1;
+  }
+  #glcanvas:active { cursor: grabbing; }
 
-        canvas {
-            position: absolute;
-            top: 0;
-            left: 0;
-            width: 100%;
-            height: 100%;
-            z-index: 2;
-            cursor: move;
-        }
+  #labelsLayer {
+    position: absolute; inset: 0; pointer-events: none; z-index: 8; overflow: hidden;
+  }
+  .lbl-3d {
+    position: absolute; transform: translate(-50%, -50%);
+    background: rgba(15, 23, 42, 0.80); border: 1px solid rgba(79, 195, 247, 0.45);
+    color: var(--text); padding: 2px 7px; border-radius: 5px;
+    font-size: 10px; font-weight: 700; white-space: nowrap;
+    pointer-events: auto; cursor: pointer; backdrop-filter: blur(4px);
+    transition: border-color 0.15s, transform 0.15s;
+  }
+  .lbl-3d:hover { border-color: var(--cyan); transform: translate(-50%, -50%) scale(1.06); }
+  .lbl-3d span { color: var(--cyan); margin-right: 4px; }
 
-        /* HUD Superior */
-        .hud-header {
-            position: absolute;
-            top: 0;
-            left: 0;
-            width: 100%;
-            padding: 20px;
-            display: flex;
-            justify-content: space-between;
-            align-items: flex-start;
-            z-index: 10;
-            pointer-events: none;
-        }
+  .hud-left, .hud-right {
+    position: relative; z-index: 20; flex-shrink: 0;
+    width: 262px; margin: 8px;
+    background: var(--panel); backdrop-filter: blur(12px);
+    border: 1px solid var(--panel-border); border-radius: 10px;
+    padding: 10px; overflow-y: auto; display: flex; flex-direction: column; gap: 9px;
+    transition: margin 0.22s ease, width 0.22s ease, opacity 0.22s ease, padding 0.22s ease;
+  }
+  .hud-left.collapsed, .hud-right.collapsed {
+    width: 0; margin: 0; padding: 0; opacity: 0; overflow: hidden; border: none; pointer-events: none;
+  }
 
-        .author-tag {
-            background: var(--panel-bg);
-            border: 1px solid var(--neon-blue);
-            padding: 15px 25px;
-            border-radius: 4px;
-            box-shadow: 0 0 20px rgba(0, 243, 255, 0.2);
-            pointer-events: auto;
-        }
+  .center-stage {
+    flex: 1; min-width: 0; position: relative; z-index: 15; pointer-events: none;
+    display: flex; flex-direction: column; justify-content: flex-end; align-items: center; padding: 10px;
+  }
 
-        .author-title {
-            font-size: 10px;
-            font-family: var(--font-tactical);
-            color: var(--neon-blue);
-            letter-spacing: 3px;
-            margin-bottom: 4px;
-        }
+  .sec-title {
+    font-size: 10px; font-weight: 800; text-transform: uppercase; letter-spacing: 0.7px;
+    color: var(--cyan); border-bottom: 1px solid rgba(79, 195, 247, 0.22);
+    padding-bottom: 3px; margin-bottom: 5px; display: flex; justify-content: space-between; align-items: center;
+  }
+  .sop-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 4px; }
+  .sop-btn { text-align: left; padding: 5px 7px; display: flex; flex-direction: column; gap: 1px; white-space: normal; }
+  .sop-btn small { font-size: 8.5px; color: var(--muted); font-weight: 500; }
+  .sop-btn.active small { color: #DBEAFE; }
 
-        .author-name {
-            font-size: 18px;
-            font-weight: bold;
-            letter-spacing: 1px;
-            color: #ffffff;
-        }
+  .sop-stepper {
+    background: rgba(30, 41, 59, 0.6); border: 1px solid rgba(79, 195, 247, 0.2);
+    border-radius: 6px; padding: 5px 7px; font-size: 9.5px; margin-top: 5px;
+  }
+  .sop-step-row { display: flex; justify-content: space-between; gap: 4px; padding: 2px 0; color: #CBD5E1; }
+  .sop-step-row span.ok { color: var(--success); font-weight: 700; white-space: nowrap; }
 
-        .system-status {
-            font-size: 11px;
-            font-family: var(--font-tactical);
-            color: var(--neon-green);
-            margin-top: 6px;
-            display: flex;
-            align-items: center;
-            gap: 8px;
-        }
+  .slider-row { display: flex; flex-direction: column; gap: 2px; margin-bottom: 5px; }
+  .slider-label { display: flex; justify-content: space-between; font-size: 10px; color: #CBD5E1; }
+  .slider-label strong { color: var(--cyan); font-variant-numeric: tabular-nums; }
+  input[type="range"], select { width: 100%; accent-color: var(--effect); cursor: pointer; }
+  select {
+    background: rgba(30, 41, 59, 0.9); color: var(--text);
+    border: 1px solid rgba(148, 163, 184, 0.3); border-radius: 6px; padding: 4px 7px; font-size: 10.5px;
+  }
 
-        .pulse-dot {
-            width: 8px;
-            height: 8px;
-            background-color: var(--neon-green);
-            border-radius: 50%;
-            animation: pulse 1.5s infinite;
-        }
+  .kpi-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 5px; }
+  .kpi-card {
+    background: rgba(30, 41, 59, 0.65); border: 1px solid rgba(148, 163, 184, 0.18);
+    border-radius: 6px; padding: 5px 7px;
+  }
+  .kpi-card .k-lbl { font-size: 9px; color: var(--muted); }
+  .kpi-card .k-val { font-size: 13px; font-weight: 800; color: var(--text); font-variant-numeric: tabular-nums; margin-top: 1px; }
+  .kpi-card.ok .k-val { color: var(--success); }
+  .kpi-card.cy .k-val { color: var(--cyan); }
+  .kpi-card.vi .k-val { color: #C4B5FD; }
 
-        @keyframes pulse {
-            0% { opacity: 0.3; transform: scale(0.9); }
-            50% { opacity: 1; transform: scale(1.1); }
-            100% { opacity: 0.3; transform: scale(0.9); }
-        }
+  .sensor-strip {
+    display: grid; grid-template-columns: repeat(3, 1fr); gap: 4px;
+    background: rgba(15, 23, 42, 0.72); border: 1px solid rgba(148, 163, 184, 0.2);
+    border-radius: 6px; padding: 5px; font-size: 9px; text-align: center;
+  }
+  .sensor-strip div strong { display: block; color: var(--cyan); font-size: 10.5px; }
 
-        .language-selector {
-            background: var(--panel-bg);
-            border: 1px solid var(--panel-border);
-            padding: 6px;
-            border-radius: 4px;
-            display: flex;
-            gap: 5px;
-            pointer-events: auto;
-        }
+  .chart-box {
+    background: rgba(15, 23, 42, 0.72); border: 1px solid rgba(148, 163, 184, 0.2);
+    border-radius: 6px; padding: 5px;
+  }
+  #telemetryChart { width: 100%; height: 60px; display: block; }
 
-        .lang-btn {
-            background: transparent;
-            border: 1px solid transparent;
-            color: rgba(255, 255, 255, 0.5);
-            padding: 6px 14px;
-            cursor: pointer;
-            font-family: var(--font-tactical);
-            font-size: 12px;
-            font-weight: bold;
-            transition: all 0.3s ease;
-        }
+  .inspector-box {
+    background: rgba(30, 41, 59, 0.75); border: 1px solid rgba(139, 92, 246, 0.4);
+    border-radius: 6px; padding: 7px; font-size: 10.5px; line-height: 1.38;
+  }
+  .inspector-box h4 { color: #C4B5FD; font-size: 11px; margin-bottom: 3px; }
+  .inspector-box p { color: #CBD5E1; font-size: 10px; }
 
-        .lang-btn:hover, .lang-btn.active {
-            color: var(--neon-blue);
-            background: rgba(0, 243, 255, 0.1);
-            border-color: var(--neon-blue);
-        }
+  .log-list {
+    max-height: 92px; overflow-y: auto; font-family: ui-monospace, Consolas, monospace;
+    font-size: 9px; color: #94A3B8; display: flex; flex-direction: column; gap: 3px;
+  }
+  .log-item { border-left: 2px solid var(--effect); padding-left: 5px; }
+  .log-item.evo { border-left-color: var(--highlight); color: #DDD6FE; }
+  .log-item.ok { border-left-color: var(--success); color: #A7F3D0; }
+  .log-item.warn { border-left-color: var(--warn); color: #FDE68A; }
 
-        /* HUD Izquierdo - Matriz de Enjambre IA Avanzada */
-        .hud-left-panel {
-            position: absolute;
-            left: 20px;
-            top: 110px;
-            width: 300px;
-            background: var(--panel-bg);
-            border: 1px solid var(--panel-border);
-            border-radius: 4px;
-            padding: 15px;
-            z-index: 10;
-            box-shadow: 0 0 20px rgba(0, 243, 255, 0.15);
-            font-family: var(--font-tactical);
-            backdrop-filter: blur(12px);
-        }
+  /* Guided Tour Banner inside Center Stage (never overlaps sidebars) */
+  .tour-banner {
+    pointer-events: auto; width: min(520px, 100%);
+    background: rgba(15, 23, 42, 0.94); border: 1.5px solid var(--cyan);
+    border-radius: 10px; padding: 10px 14px; box-shadow: 0 10px 28px rgba(0,0,0,0.6);
+    display: none; flex-direction: column; gap: 6px;
+  }
+  .tour-banner.open { display: flex; }
+  .tour-head { display: flex; justify-content: space-between; align-items: center; }
+  .tour-head strong { color: var(--cyan); font-size: 12px; }
+  .tour-body { font-size: 11px; line-height: 1.42; color: #E2E8F0; }
+  .tour-meta { display: grid; grid-template-columns: 1fr 1fr; gap: 6px; font-size: 10px; background: rgba(30,41,59,0.7); padding: 5px 8px; border-radius: 6px; }
+  .tour-actions { display: flex; justify-content: space-between; align-items: center; }
 
-        /* HUD Derecho - Parámetros del Reactor */
-        .hud-sidebar {
-            position: absolute;
-            right: 20px;
-            top: 110px;
-            width: 320px;
-            background: var(--panel-bg);
-            border: 1px solid var(--neon-blue);
-            border-radius: 4px;
-            padding: 20px;
-            z-index: 10;
-            box-shadow: 0 0 25px rgba(0, 243, 255, 0.25);
-            max-height: calc(100vh - 290px);
-            overflow-y: auto;
-            backdrop-filter: blur(12px);
-        }
+  .modal-overlay {
+    position: fixed; inset: 0; z-index: 50; background: rgba(2, 6, 23, 0.72);
+    backdrop-filter: blur(6px); display: none; align-items: center; justify-content: center; padding: 20px;
+  }
+  .modal-overlay.open { display: flex; }
+  .modal-card {
+    width: min(920px, 100%); max-height: 86vh; background: #0F172A;
+    border: 1.5px solid var(--cyan); border-radius: 12px;
+    display: flex; flex-direction: column; overflow: hidden; box-shadow: 0 20px 50px rgba(0,0,0,0.7);
+  }
+  .modal-header {
+    padding: 12px 16px; background: rgba(30, 41, 59, 0.9);
+    border-bottom: 1px solid var(--panel-border);
+    display: flex; justify-content: space-between; align-items: center; gap: 10px;
+  }
+  .modal-tabs { display: flex; gap: 6px; flex-wrap: wrap; }
+  .modal-body { padding: 16px; overflow-y: auto; font-size: 12px; line-height: 1.5; }
+  .grid-2 { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; }
+  .grid-3 { display: grid; grid-template-columns: repeat(3, 1fr); gap: 10px; }
+  .card-box {
+    background: rgba(30, 41, 59, 0.65); border: 1px solid rgba(148, 163, 184, 0.22);
+    border-radius: 8px; padding: 10px 12px;
+  }
+  .card-box h5 { color: var(--cyan); font-size: 12px; margin-bottom: 5px; }
+  .pipe-flow { display: flex; align-items: center; gap: 6px; flex-wrap: wrap; margin: 10px 0; }
+  .pipe-node {
+    flex: 1; min-width: 115px; background: rgba(30,41,59,0.85); border: 1px solid var(--effect);
+    border-radius: 7px; padding: 8px; text-align: center; font-size: 10.5px;
+  }
+  .pipe-node strong { display: block; color: var(--cyan); margin-bottom: 2px; }
+  .dna-blocks { display: flex; gap: 6px; flex-wrap: wrap; margin: 8px 0; }
+  pre.yaml-box {
+    background: #020617; color: #A7F3D0; padding: 10px; border-radius: 7px;
+    font-size: 11px; overflow-x: auto; border: 1px solid rgba(16, 185, 129, 0.35);
+    user-select: text;
+  }
 
-        .sidebar-title {
-            font-family: var(--font-tactical);
-            color: var(--neon-blue);
-            font-size: 13px;
-            letter-spacing: 1.5px;
-            border-bottom: 1px solid rgba(0, 243, 255, 0.3);
-            padding-bottom: 8px;
-            margin-bottom: 15px;
-            text-transform: uppercase;
-            display: flex;
-            justify-content: space-between;
-        }
+  /* Dedicated Non-Overlapping Footer */
+  .app-footer {
+    flex-shrink: 0; z-index: 30;
+    background: rgba(15, 23, 42, 0.94); backdrop-filter: blur(10px);
+    border-top: 1px solid var(--panel-border);
+    padding: 6px 12px;
+    display: flex; justify-content: space-between; align-items: center; gap: 8px; flex-wrap: wrap;
+  }
+  .footer-group { display: flex; align-items: center; gap: 5px; flex-wrap: wrap; }
+  .footer-hint { font-size: 10.5px; color: var(--muted); }
 
-        .control-group {
-            margin-bottom: 18px;
-        }
+  ::-webkit-scrollbar { width: 5px; height: 5px; }
+  ::-webkit-scrollbar-track { background: transparent; }
+  ::-webkit-scrollbar-thumb { background: rgba(148, 163, 184, 0.35); border-radius: 4px; }
 
-        .control-label {
-            display: flex;
-            justify-content: space-between;
-            font-size: 11px;
-            color: rgba(255, 255, 255, 0.8);
-            margin-bottom: 6px;
-        }
-
-        .control-value {
-            color: var(--neon-blue);
-            font-weight: bold;
-        }
-
-        input[type=range] {
-            width: 100%;
-            background: rgba(255, 255, 255, 0.1);
-            border-radius: 2px;
-            height: 4px;
-            -webkit-appearance: none;
-            appearance: none;
-            outline: none;
-        }
-
-        input[type=range]::-webkit-slider-thumb {
-            -webkit-appearance: none;
-            width: 14px;
-            height: 14px;
-            border-radius: 50%;
-            background: var(--neon-blue);
-            cursor: pointer;
-            box-shadow: 0 0 8px var(--neon-blue);
-        }
-
-        .interactive-btn {
-            width: 100%;
-            background: rgba(0, 243, 255, 0.08);
-            border: 1px solid var(--neon-blue);
-            color: #ffffff;
-            padding: 10px;
-            font-family: var(--font-tactical);
-            font-size: 11px;
-            cursor: pointer;
-            border-radius: 4px;
-            transition: all 0.2s ease;
-            text-transform: uppercase;
-            letter-spacing: 1px;
-            margin-top: 8px;
-        }
-
-        .interactive-btn:hover {
-            background: rgba(0, 243, 255, 0.2);
-            box-shadow: 0 0 15px var(--neon-blue);
-        }
-
-        /* HUD Inferior - Consola y Compuertas */
-        .hud-footer {
-            position: absolute;
-            bottom: 20px;
-            left: 20px;
-            right: 20px;
-            height: 140px;
-            display: grid;
-            grid-template-columns: 1fr 320px;
-            gap: 20px;
-            z-index: 10;
-            pointer-events: none;
-        }
-
-        .console-panel {
-            background: var(--panel-bg);
-            border: 1px solid rgba(0, 243, 255, 0.4);
-            border-radius: 4px;
-            padding: 15px;
-            overflow: hidden;
-            display: flex;
-            flex-direction: column;
-            pointer-events: auto;
-            backdrop-filter: blur(12px);
-        }
-
-        .console-logs {
-            flex: 1;
-            font-size: 11px;
-            font-family: var(--font-tactical);
-            color: rgba(0, 243, 255, 0.9);
-            overflow-y: auto;
-            line-height: 1.6;
-        }
-
-        .logic-panel {
-            background: var(--panel-bg);
-            border: 1px solid var(--neon-blue);
-            border-radius: 4px;
-            padding: 12px;
-            pointer-events: auto;
-            box-shadow: 0 0 20px var(--panel-border);
-            display: flex;
-            flex-direction: column;
-            backdrop-filter: blur(12px);
-        }
-
-        .logic-gate-display {
-            display: flex;
-            justify-content: space-between;
-            align-items: center;
-            height: 100%;
-        }
-
-        .gate-box {
-            border: 1px dashed rgba(0, 243, 255, 0.4);
-            background: rgba(0, 0, 0, 0.4);
-            padding: 8px;
-            border-radius: 4px;
-            text-align: center;
-            font-family: var(--font-tactical);
-            font-size: 11px;
-            width: 48%;
-        }
-
-        .gate-title {
-            color: var(--neon-blue);
-            font-weight: bold;
-            margin-bottom: 4px;
-        }
-
-        .gate-status {
-            font-size: 11px;
-            margin-top: 4px;
-            font-weight: bold;
-        }
-
-        /* Botón AR / Filtros */
-        .ar-trigger {
-            position: absolute;
-            left: 340px;
-            top: 20px;
-            background: var(--panel-bg);
-            border: 1px solid var(--neon-blue);
-            color: #ffffff;
-            padding: 12px 20px;
-            border-radius: 4px;
-            cursor: pointer;
-            font-family: var(--font-tactical);
-            font-size: 12px;
-            font-weight: bold;
-            pointer-events: auto;
-            box-shadow: 0 0 15px rgba(0, 243, 255, 0.2);
-            transition: all 0.3s ease;
-            display: flex;
-            align-items: center;
-            gap: 10px;
-        }
-
-        .ar-trigger:hover, .ar-trigger.active {
-            background: rgba(0, 243, 255, 0.2);
-            box-shadow: 0 0 25px var(--neon-blue);
-        }
-
-        .ar-trigger.active {
-            background: var(--neon-magenta);
-            border-color: var(--neon-magenta);
-        }
-
-        /* Cuadro de Información Contextual */
-        .info-overlay {
-            position: absolute;
-            left: 20px;
-            top: 360px;
-            width: 300px;
-            background: rgba(5, 8, 14, 0.95);
-            border: 1px solid var(--neon-blue);
-            padding: 18px;
-            border-radius: 4px;
-            z-index: 15;
-            display: none;
-            box-shadow: 0 0 25px rgba(0, 243, 255, 0.4);
-            font-family: var(--font-tactical);
-        }
-
-        .info-close {
-            float: right;
-            cursor: pointer;
-            color: var(--neon-magenta);
-            font-weight: bold;
-        }
-
-        .metric-row {
-            display: flex;
-            justify-content: space-between;
-            margin-bottom: 6px;
-            font-size: 11px;
-            border-bottom: 1px solid rgba(255,255,255,0.05);
-            padding-bottom: 2px;
-        }
-
-        .view-mode-container {
-            display: grid;
-            grid-template-columns: 1fr 1fr;
-            gap: 5px;
-            margin-top: 5px;
-        }
-
-        .view-mode-btn {
-            background: rgba(255,255,255,0.05);
-            border: 1px solid rgba(0,243,255,0.2);
-            color: #ccc;
-            font-size: 10px;
-            padding: 5px;
-            cursor: pointer;
-            font-family: var(--font-tactical);
-            text-align: center;
-        }
-
-        .view-mode-btn.active {
-            background: rgba(0,243,255,0.15);
-            border-color: var(--neon-blue);
-            color: var(--neon-blue);
-        }
-
-        ::-webkit-scrollbar { width: 4px; }
-        ::-webkit-scrollbar-track { background: rgba(0,0,0,0.1); }
-        ::-webkit-scrollbar-thumb { background: var(--neon-blue); border-radius: 2px; }
-    </style>
+  @media (max-width: 1024px) {
+    .hud-left, .hud-right { width: 224px; }
+    .title-pill { display: none; }
+    .grid-2, .grid-3 { grid-template-columns: 1fr; }
+  }
+</style>
 </head>
 <body>
+<header class="app-header">
+  <div class="header-left">
+    <div class="author-badge">
+      <span class="author-dot"></span>
+      <span>Dr. Julio César Oporta Barrera</span>
+    </div>
+    <div class="title-pill">
+      <h1 data-i18n="appTitle">PROYECTO PROMETEO · RESS-BIO 3D</h1>
+      <span data-i18n="appSub">Gemelo Digital Cuántico-Biológico &amp; Ágora Energética</span>
+    </div>
+  </div>
+  <div class="top-controls">
+    <div class="cam-group">
+      <button class="active" data-cam="campus" onclick="setCameraPreset('campus')" data-i18n="camCampus">Campus</button>
+      <button data-cam="reactor" onclick="setCameraPreset('reactor')" data-i18n="camReactor">RESS-Bio</button>
+      <button data-cam="dqb" onclick="setCameraPreset('dqb')" data-i18n="camDQB">DQB IA</button>
+      <button data-cam="labs" onclick="setCameraPreset('labs')" data-i18n="camLabs">Labs/Oficinas</button>
+      <button data-cam="nano" onclick="setCameraPreset('nano')" data-i18n="camNano">Nanométrica</button>
+    </div>
+    <div class="module-group">
+      <button class="btn-success" onclick="startTour()" data-i18n="btnTour">Recorrido Guiado</button>
+      <button onclick="openModal('vision')" data-i18n="btnVision">Visión &amp; Arquitectura</button>
+      <button onclick="openModal('agora')" data-i18n="btnAgoraHub">Ágora &amp; Evolución</button>
+      <button onclick="openModal('automl')" data-i18n="btnAutoML">AutoML &amp; Riesgos</button>
+    </div>
+    <div class="lang-group">
+      <button class="active" data-lang="es" onclick="setLang('es')">ES</button>
+      <button data-lang="en" onclick="setLang('en')">EN</button>
+      <button data-lang="zh" onclick="setLang('zh')">中文</button>
+    </div>
+  </div>
+</header>
 
-    <div id="app-container">
-        <video id="ar-video" autoplay playsinline></video>
-        
-        <canvas id="bioreactor-canvas"></canvas>
+<main class="workspace" id="workspace">
+  <canvas id="glcanvas"></canvas>
+  <div id="labelsLayer"></div>
 
-        <div class="hud-header">
-            <div class="author-tag">
-                <div class="author-title">AUTHORITATIVE OPERATOR & INVENTOR</div>
-                <div class="author-name">Dr. Julio César Oporta Barrera</div>
-                <div class="system-status">
-                    <span class="pulse-dot"></span>
-                    <span id="status-text">RESS-BIO SYSTEM ACTIVE // QUANTUM MATRIX OK</span>
-                </div>
-            </div>
-
-            <div class="language-selector">
-                <button class="lang-btn active" onclick="setLanguage('es')">ES</button>
-                <button class="lang-btn" onclick="setLanguage('en')">EN</button>
-                <button class="lang-btn" onclick="setLanguage('zh')">ZH</button>
-            </div>
-        </div>
-
-        <button class="ar-trigger" id="ar-btn" onclick="toggleAR()">
-            <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M21 16V8a2 2 0 0 0-1-1.73l-7-4a2 2 0 0 0-2 0l-7 4A2 2 0 0 0 3 8v8a2 2 0 0 0 1 1.73l-7 4a2 2 0 0 0 2 0l7-4A2 2 0 0 0 21 16z"></path><polyline points="3.27 6.96 12 12.01 20.73 6.96"></polyline><line x1="12" y1="22.08" x2="12" y2="12"></line></svg>
-            <span id="ar-btn-text">ACTIVAR AR PASSTHROUGH</span>
+  <aside class="hud-left" id="hudLeft">
+    <div>
+      <div class="sec-title"><span data-i18n="secModes">Modos Operativos (SOP)</span></div>
+      <div class="sop-grid">
+        <button class="sop-btn active" data-sop="sop1" onclick="setSOP('sop1')">
+          <span data-i18n="sop1Title">SOP-01</span>
+          <small data-i18n="sop1Desc">Activación Bio-Cemento</small>
         </button>
-
-        <div class="hud-left-panel">
-            <div class="sidebar-title" id="title-swarm">ENJAMBRE DE NODOS IA</div>
-            <div id="swarm-nodes-list" style="margin-bottom:12px;">
-                </div>
-            
-            <div class="sidebar-title" id="title-modes" style="margin-top:15px; font-size:11px;">FILTROS VISUALES TÁCTICOS</div>
-            <div class="view-mode-container">
-                <div class="view-mode-btn active" id="mode-std" onclick="setViewMode('standard')">STANDARD</div>
-                <div class="view-mode-btn" id="mode-xray" onclick="setViewMode('xray')">X-RAY STRUCT</div>
-                <div class="view-mode-btn" id="mode-therm" onclick="setViewMode('thermal')">BIO-THERMAL</div>
-                <div class="view-mode-btn" id="mode-quant" onclick="setViewMode('quantum')">VECT-LINKS</div>
-            </div>
-        </div>
-
-        <div class="info-overlay" id="info-box">
-            <span class="info-close" onclick="closeInfo()">[X]</span>
-            <h4 id="info-title" style="color:var(--neon-blue); margin-bottom:6px; font-size:13px;">SUB-COMPONENTE</h4>
-            <p id="info-desc" style="font-size:11px; color:#cccccc; line-height:1.5;">Análisis de datos estructurales...</p>
-        </div>
-
-        <div class="hud-sidebar">
-            <div class="sidebar-title" id="title-controls">ESTADOS Y PARÁMETROS</div>
-            
-            <div class="control-group">
-                <div class="control-label">
-                    <span id="lbl-solar">ESTIMULACIÓN LUMÍNICA / SOLAR</span>
-                    <span class="control-value" id="val-solar">80%</span>
-                </div>
-                <input type="range" id="slider-solar" min="0" max="100" value="80" oninput="updateParam('solar', this.value)">
-            </div>
-
-            <div class="control-group">
-                <div class="control-label">
-                    <span id="lbl-co2">FLUJO DE DIÓXIDO DE CARBONO (CO2)</span>
-                    <span class="control-value" id="val-co2">65%</span>
-                </div>
-                <input type="range" id="slider-co2" min="0" max="100" value="65" oninput="updateParam('co2', this.value)">
-            </div>
-
-            <div class="control-group">
-                <div class="control-label">
-                    <span id="lbl-metabolic">TASA METABÓLICA (MICROBIOTA)</span>
-                    <span class="control-value" id="val-metabolic">75%</span>
-                </div>
-                <input type="range" id="slider-metabolic" min="10" max="150" value="75" oninput="updateParam('metabolic', this.value)">
-            </div>
-
-            <div class="control-group">
-                <div class="control-label">
-                    <span id="lbl-speed">VELOCIDAD DE SIMULACIÓN</span>
-                    <span class="control-value" id="val-speed">1.0x</span>
-                </div>
-                <input type="range" id="slider-speed" min="1" max="30" value="10" oninput="updateParam('speed', this.value/10)">
-            </div>
-
-            <div class="sidebar-title" id="title-physics" style="margin-top:15px; font-size:11px;">MÓDULO DE FÍSICA Y TORQUE</div>
-            <div class="control-group">
-                <div class="control-label">
-                    <span id="lbl-torque">TORQUE TURBINA BIOMECÁNICA</span>
-                    <span class="control-value" id="val-torque">1.2 N·m</span>
-                </div>
-            </div>
-
-            <div class="sidebar-title" id="title-metrics">TELEMETRÍA BIOENERGÉTICA</div>
-            <div style="font-family:var(--font-tactical); font-size:11px;">
-                <div class="metric-row">
-                    <span id="m-fuel">PROMETEO FUEL NETO:</span>
-                    <span id="metric-fuel" style="color:var(--neon-blue); font-weight:bold;">0.0000 L</span>
-                </div>
-                <div class="metric-row">
-                    <span id="m-eff">EFICIENCIA FOTÓNICA:</span>
-                    <span id="metric-eff" style="color:var(--neon-green); font-weight:bold;">64.2%</span>
-                </div>
-                <div class="metric-row">
-                    <span id="m-volt">POTENCIAL DE MEMBRANA:</span>
-                    <span id="metric-volt" style="color:#ffaa00; font-weight:bold;">1.24 mV</span>
-                </div>
-                <div class="metric-row">
-                    <span id="m-stress">FACTOR DE ESTRÉS BIÓTICO:</span>
-                    <span id="metric-stress" style="color:var(--neon-magenta); font-weight:bold;">12.4%</span>
-                </div>
-            </div>
-
-            <div class="sidebar-title" id="title-actions" style="margin-top:15px; font-size:11px;">ACCIONES EJECUTIVAS</div>
-            <button class="interactive-btn" onclick="triggerPurge()" id="btn-purge">FORZAR PURGA DE METANO</button>
-            <button class="interactive-btn" onclick="optimizeSwarm()" id="btn-opt" style="border-color:var(--neon-green); background:rgba(0,255,102,0.05);">OPTIMIZAR ENJAMBRE IA</button>
-        </div>
-
-        <div class="hud-footer">
-            <div class="console-panel">
-                <div class="console-logs" id="console-output"></div>
-            </div>
-
-            <div class="logic-panel">
-                <div class="sidebar-title" id="title-logic" style="margin-bottom:4px; font-size:11px;">CIRCUITOS LÓGICOS BIOLÓGICOS</div>
-                <div class="logic-gate-display">
-                    <div class="gate-box">
-                        <div class="gate-title">AND (FOTÓLISIS)</div>
-                        <div style="color:rgba(255,255,255,0.5); font-size:10px;" id="lbl-and-inputs">Luz & H2O</div>
-                        <div class="gate-status" id="gate-and-result" style="color:var(--neon-green);">TRUE</div>
-                    </div>
-                    <div class="gate-box">
-                        <div class="gate-title">OR (SÍNTESIS)</div>
-                        <div style="color:rgba(255,255,255,0.5); font-size:10px;" id="lbl-or-inputs">CO2 o Voltaje</div>
-                        <div class="gate-status" id="gate-or-result" style="color:var(--neon-green);">TRUE</div>
-                    </div>
-                </div>
-            </div>
-        </div>
+        <button class="sop-btn" data-sop="sop2" onclick="setSOP('sop2')">
+          <span data-i18n="sop2Title">SOP-02</span>
+          <small data-i18n="sop2Desc">DQB Tiempo Real</small>
+        </button>
+        <button class="sop-btn" data-sop="sop3" onclick="setSOP('sop3')">
+          <span data-i18n="sop3Title">SOP-03</span>
+          <small data-i18n="sop3Desc">Evolución Genética</small>
+        </button>
+        <button class="sop-btn" data-sop="agora" onclick="setSOP('agora')">
+          <span data-i18n="agoraBtn">ÁGORA</span>
+          <small data-i18n="agoraDesc">Tokenización &amp; VR</small>
+        </button>
+      </div>
+      <div class="sop-stepper" id="sopStepper"></div>
     </div>
 
-    <script>
-        // Localización Multilenguaje Completa
-        const translations = {
-            es: {
-                status: "SISTEMA RESS-BIO ACTIVO // MATRIZ CUÁNTICA OK",
-                titleControls: "ESTADOS Y PARÁMETROS",
-                titleMetrics: "TELEMETRÍA BIOENERGÉTICA",
-                titleLogic: "CIRCUITOS LÓGICOS BIOLÓGICAS",
-                titleSwarm: "ENJAMBRE DE NODOS IA",
-                titleModes: "FILTROS VISUALES TÁCTICOS",
-                titlePhysics: "MÓDULO DE FÍSICA Y TORQUE",
-                titleActions: "ACCIONES EJECUTIVAS",
-                solar: "ESTIMULACIÓN LUMÍNICA / SOLAR",
-                co2: "FLUJO DE DIÓXIDO DE CARBONO (CO2)",
-                metabolic: "TASA METABÓLICA (MICROBIOTA)",
-                speed: "VELOCIDAD DE SIMULACIÓN",
-                torque: "TORQUE TURBINA BIOMECÁNICA",
-                arActivate: "ACTIVAR AR PASSTHROUGH",
-                arDeactivate: "DESACTIVAR AR PASSTHROUGH",
-                andInputs: "Luz & H2O",
-                orInputs: "CO2 o Voltaje",
-                btnPurge: "FORZAR PURGA DE METANO",
-                btnOpt: "OPTIMIZAR ENJAMBRE IA",
-                mFuel: "PROMETEO FUEL NETO:",
-                mEff: "EFICIENCIA FOTÓNICA:",
-                mVolt: "POTENCIAL DE MEMBRANA:",
-                mStress: "FACTOR DE ESTRÉS BIÓTICO:",
-                nodeText: "Nodo Neural IA detectado. ID: ",
-                bacteriaText: "Matriz microbiana: Cepa Prometeo (Cianobacterias catalíticas).",
-                archaeaText: "Matriz del Núcleo Sólido: Cepa Vulcano (Arqueas anaerobias).",
-                wireText: "Nanocable proteico de Geobacter. Transmisión bioelectrónica activa.",
-                turbineText: "Módulo superior de captura de energía biomecánica flagelar híbrida."
-            },
-            en: {
-                status: "RESS-BIO SYSTEM ACTIVE // QUANTUM MATRIX OK",
-                titleControls: "STATES AND PARAMETERS",
-                titleMetrics: "BIOENERGETIC TELEMETRY",
-                titleLogic: "BIOLOGICAL LOGIC GATES",
-                titleSwarm: "AI SWARM NODES",
-                titleModes: "TACTICAL VISUAL FILTRES",
-                titlePhysics: "PHYSICS & TORQUE MODULE",
-                titleActions: "EXECUTIVE ACTIONS",
-                solar: "LIGHT ESTIMULATION / SOLAR",
-                co2: "CARBON DIOXIDE (CO2) FLOW",
-                metabolic: "METABOLIC RATE (MICROBIOTA)",
-                speed: "SIMULATION SPEED",
-                torque: "BIOMECHANICAL TURBINE TORQUE",
-                arActivate: "ACTIVATE AR PASSTHROUGH",
-                arDeactivate: "DEACTIVATE AR PASSTHROUGH",
-                andInputs: "Light & H2O",
-                orInputs: "CO2 or Voltage",
-                btnPurge: "FORCE METHANE PURGE",
-                btnOpt: "OPTIMIZE AI SWARM",
-                mFuel: "NET PROMETEO FUEL:",
-                mEff: "PHOTONIC EFFICIENCY:",
-                mVolt: "MEMBRANE POTENTIAL:",
-                mStress: "BIOTIC STRESS FACTOR:",
-                nodeText: "AI Neural Node detected. ID: ",
-                bacteriaText: "Microbial matrix: Prometeo Strain (Catalytic cyanobacteria).",
-                archaeaText: "Solid Core Matrix: Vulcano Strain (Anaerobic Archaea).",
-                wireText: "Geobacter protein nanowire. Active bioelectronic transmission.",
-                turbineText: "Superior biomechanical flagellar hybrid energy capture module."
-            },
-            zh: {
-                status: "RESS-BIO 系统激活 // 量子矩阵正常",
-                titleControls: "状态与参数",
-                titleMetrics: "生物能源遥测",
-                titleLogic: "生物逻辑门",
-                titleSwarm: "人工智能集群节点",
-                titleModes: "战术视觉滤镜",
-                titlePhysics: "物理与扭矩模块",
-                titleActions: "执行操作",
-                solar: "光刺激 / 太阳能",
-                co2: "二氧化碳 (CO2) 流量",
-                metabolic: "代谢速率 (微生态)",
-                speed: "模拟速度",
-                torque: "仿生涡轮扭矩",
-                arActivate: "激活增强现实通道",
-                arDeactivate: "停用增强现实通道",
-                andInputs: "光线 & 水",
-                orInputs: "二氧化碳 或 电压",
-                btnPurge: "强制进行甲烷清洗",
-                btnOpt: "优化人工智能集群",
-                mFuel: "净普罗米修斯燃料:",
-                mEff: "光子效率:",
-                mVolt: "膜电位:",
-                mStress: "生物应激因子:",
-                nodeText: "检测到 AI 神经节点。ID: ",
-                bacteriaText: "微生物基质：普罗米修斯菌株（催化蓝藻）。",
-                archaeaText: "固体核心基质：火神菌株（厌氧古菌）。",
-                wireText: "地杆菌属蛋白质纳米线。生物电子传输处于激活状态。",
-                turbineText: "高级仿生鞭毛混合能量捕获模块。"
-            }
-        };
-
-        let currentLang = 'es';
-        let viewMode = 'standard'; // standard, xray, thermal, quantum
-
-        let state = {
-            solar: 80,
-            co2: 65,
-            metabolic: 75,
-            speed: 1.0,
-            arActive: false,
-            totalFuel: 0.0,
-            turbineRotation: 0,
-            torque: 1.2
-        };
-
-        let camera = {
-            yaw: 0.8,
-            pitch: 0.3,
-            zoom: 1.3,
-            isDragging: false,
-            startX: 0,
-            startY: 0
-        };
-
-        let entities = {
-            particles: [],
-            bacteria: [],
-            nanowires: [],
-            aiNodes: []
-        };
-
-        const canvas = document.getElementById('bioreactor-canvas');
-        const ctx = canvas.getContext('2d');
-        const video = document.getElementById('ar-video');
-        const consoleEl = document.getElementById('console-output');
-
-        function resizeCanvas() {
-            canvas.width = window.innerWidth;
-            canvas.height = window.innerHeight;
-        }
-        window.addEventListener('resize', resizeCanvas);
-        resizeCanvas();
-
-        function logToConsole(message, type = 'info') {
-            const time = new Date().toLocaleTimeString();
-            const logLine = document.createElement('div');
-            if (type === 'warn') logLine.style.color = 'var(--neon-magenta)';
-            else if (type === 'success') logLine.style.color = 'var(--neon-green)';
-            else logLine.style.color = 'var(--neon-blue)';
-            logLine.innerHTML = `[${time}] > ${message}`;
-            consoleEl.appendChild(logLine);
-            if (consoleEl.children.length > 30) consoleEl.removeChild(consoleEl.firstChild);
-            consoleEl.scrollTop = consoleEl.scrollHeight;
-        }
-
-        function setLanguage(lang) {
-            currentLang = lang;
-            document.querySelectorAll('.lang-btn').forEach(btn => {
-                btn.classList.toggle('active', btn.innerText.toLowerCase() === lang);
-            });
-            
-            // Re-mapeo estricto de labels del DOM
-            document.getElementById('status-text').innerText = translations[lang].status;
-            document.getElementById('title-controls').innerText = translations[lang].titleControls;
-            document.getElementById('title-metrics').innerText = translations[lang].titleMetrics;
-            document.getElementById('title-logic').innerText = translations[lang].titleLogic;
-            document.getElementById('title-swarm').innerText = translations[lang].titleSwarm;
-            document.getElementById('title-modes').innerText = translations[lang].titleModes;
-            document.getElementById('title-physics').innerText = translations[lang].titlePhysics;
-            document.getElementById('title-actions').innerText = translations[lang].titleActions;
-            
-            document.getElementById('lbl-solar').innerText = translations[lang].solar;
-            document.getElementById('lbl-co2').innerText = translations[lang].co2;
-            document.getElementById('lbl-metabolic').innerText = translations[lang].metabolic;
-            document.getElementById('lbl-speed').innerText = translations[lang].speed;
-            document.getElementById('lbl-torque').innerText = translations[lang].torque;
-            
-            document.getElementById('gate-and-result').previousElementSibling.innerText = translations[lang].andInputs;
-            document.getElementById('gate-or-result').previousElementSibling.innerText = translations[lang].orInputs;
-            
-            document.getElementById('btn-purge').innerText = translations[lang].btnPurge;
-            document.getElementById('btn-opt').innerText = translations[lang].btnOpt;
-            
-            document.getElementById('m-fuel').innerText = translations[lang].mFuel;
-            document.getElementById('m-eff').innerText = translations[lang].mEff;
-            document.getElementById('m-volt').innerText = translations[lang].mVolt;
-            document.getElementById('m-stress').innerText = translations[lang].mStress;
-            
-            document.getElementById('ar-btn-text').innerText = state.arActive ? translations[lang].arDeactivate : translations[lang].arActivate;
-            
-            logToConsole(`System localization matrix changed to: ${lang.toUpperCase()}`, 'success');
-            renderSwarmHUD();
-        }
-
-        function setViewMode(mode) {
-            viewMode = mode;
-            document.querySelectorAll('.view-mode-btn').forEach(btn => btn.classList.remove('active'));
-            document.getElementById(`mode-${mode.substring(0,4)}`).classList.add('active');
-            logToConsole(`Visual spectrum filter shifted to: ${mode.toUpperCase()}`, 'info');
-        }
-
-        function updateParam(key, val) {
-            state[key] = parseFloat(val);
-            if (key === 'solar') document.getElementById('val-solar').innerText = val + '%';
-            if (key === 'co2') document.getElementById('val-co2').innerText = val + '%';
-            if (key === 'metabolic') document.getElementById('val-metabolic').innerText = val + '%';
-            if (key === 'speed') document.getElementById('val-speed').innerText = val.toFixed(1) + 'x';
-            
-            evaluateLogicGates();
-        }
-
-        function evaluateLogicGates() {
-            const andCondition = state.solar > 45 && state.metabolic > 40;
-            const orCondition = state.co2 > 15 || state.solar > 20;
-            
-            const andEl = document.getElementById('gate-and-result');
-            const orEl = document.getElementById('gate-or-result');
-
-            andEl.innerText = andCondition ? "TRUE // STABLE" : "FALSE // LOCK";
-            andEl.style.color = andCondition ? 'var(--neon-green)' : 'var(--neon-magenta)';
-
-            orEl.innerText = orCondition ? "TRUE // SYNC" : "FALSE // CRIT";
-            orEl.style.color = orCondition ? 'var(--neon-green)' : 'var(--neon-magenta)';
-        }
-
-        function toggleAR() {
-            state.arActive = !state.arActive;
-            const arBtn = document.getElementById('ar-btn');
-            const arBtnText = document.getElementById('ar-btn-text');
-
-            if (state.arActive) {
-                arBtn.classList.add('active');
-                video.style.display = 'block';
-                arBtnText.innerText = translations[currentLang].arDeactivate;
-                logToConsole("Initializing mobile WebXR video overlay frame...", "warn");
-                
-                if (navigator.mediaDevices && navigator.mediaDevices.getUserMedia) {
-                    navigator.mediaDevices.getUserMedia({ video: { facingMode: "environment" } })
-                    .then(stream => { video.srcObject = stream; })
-                    .catch(() => { logToConsole("Camera stream requires localization permissions.", "warn"); });
-                }
-            } else {
-                arBtn.classList.remove('active');
-                video.style.display = 'none';
-                arBtnText.innerText = translations[currentLang].arActivate;
-                if (video.srcObject) {
-                    video.srcObject.getTracks().forEach(track => track.stop());
-                }
-                logToConsole("Camera stream decoupled.");
-            }
-        }
-
-        // Acciones ejecutivas adicionales para captación de atención
-        function triggerPurge() {
-            logToConsole("CRITICAL EXECUTIVE ORDER: Forcing biomechanical methane purge valve open...", "warn");
-            state.totalFuel = 0; // Reinicio visual del contador
-            // Añadir pulso masivo de partículas hacia arriba
-            for(let i=0; i<50; i++) {
-                entities.particles.push({
-                    x: (Math.random()-0.5)*80, y: 140, z: (Math.random()-0.5)*80,
-                    vx: (Math.random()-0.5)*4, vy: -6 - Math.random()*5, vz: (Math.random()-0.5)*4,
-                    size: 3 + Math.random()*3, colorShift: true
-                });
-            }
-        }
-
-        function optimizeSwarm() {
-            logToConsole("Executing distributed AI node recombination...", "success");
-            entities.aiNodes.forEach(node => {
-                node.status = "OPTIMIZED";
-                node.stability = 98 + Math.random()*2;
-            });
-            renderSwarmHUD();
-        }
-
-        function initEntities() {
-            entities.bacteria = [];
-            entities.nanowires = [];
-            entities.aiNodes = [];
-            entities.particles = [];
-
-            // Cepas bacterianas diferenciadas
-            for (let i = 0; i < 30; i++) {
-                entities.bacteria.push({
-                    id: 'b-prometeo-' + i,
-                    type: 'cyanobacteria',
-                    x: Math.cos(i) * 115,
-                    y: (i % 5) * 45 - 90,
-                    z: Math.sin(i) * 115,
-                    radius: 8 + Math.random() * 4,
-                    phase: Math.random() * Math.PI
-                });
-            }
-
-            for (let i = 0; i < 25; i++) {
-                entities.bacteria.push({
-                    id: 'b-vulcano-' + i,
-                    type: 'archaea',
-                    x: Math.cos(i * 1.3) * 65,
-                    y: (i % 4) * 40 - 70,
-                    z: Math.sin(i * 1.3) * 65,
-                    radius: 6 + Math.random() * 4,
-                    phase: Math.random() * Math.PI
-                });
-            }
-
-            // Nodos IA Swarm Inteligentes
-            for (let i = 0; i < 5; i++) {
-                entities.aiNodes.push({
-                    id: 'AI-NODE-0' + (i+1),
-                    x: Math.cos(i * (Math.PI * 2 / 5)) * 160,
-                    y: (i % 2 === 0 ? 90 : -110),
-                    z: Math.sin(i * (Math.PI * 2 / 5)) * 160,
-                    status: 'ACTIVE',
-                    stability: 85 + Math.random() * 10
-                });
-            }
-
-            // Conexiones de red neural bioelectrónica
-            for (let i = 0; i < entities.bacteria.length - 2; i += 2) {
-                entities.nanowires.push({ from: entities.bacteria[i], to: entities.bacteria[i+2] });
-            }
-            for (let i = 0; i < entities.aiNodes.length; i++) {
-                entities.nanowires.push({ from: entities.aiNodes[i], to: entities.aiNodes[(i+1)%entities.aiNodes.length] });
-            }
-
-            // Física Modular: Partículas cinéticas iniciales
-            for (let i = 0; i < 150; i++) {
-                entities.particles.push({
-                    x: (Math.random() - 0.5) * 200,
-                    y: -140 + Math.random() * 280,
-                    z: (Math.random() - 0.5) * 200,
-                    vx: (Math.random() - 0.5) * 1.5,
-                    vy: 1.2 + Math.random() * 2,
-                    vz: (Math.random() - 0.5) * 1.5,
-                    size: 1.5 + Math.random() * 2.5,
-                    colorShift: false
-                });
-            }
-
-            renderSwarmHUD();
-        }
-
-        function renderSwarmHUD() {
-            const listContainer = document.getElementById('swarm-nodes-list');
-            listContainer.innerHTML = '';
-            entities.aiNodes.forEach(node => {
-                const row = document.createElement('div');
-                row.style.cssText = "display:flex; justify-content:space-between; font-size:10px; margin-bottom:4px; padding:3px; background:rgba(255,255,255,0.03); border-left: 2px solid var(--neon-blue);";
-                row.innerHTML = `<span>${node.id}</span><span style="color:var(--neon-green)">${node.status}</span><span>${node.stability.toFixed(1)}%</span>`;
-                listContainer.appendChild(row);
-            });
-        }
-
-        function project3D(x, y, z) {
-            let cosY = Math.cos(camera.yaw);
-            let sinY = Math.sin(camera.yaw);
-            let x1 = x * cosY - z * sinY;
-            let z1 = x * sinY + z * cosY;
-
-            let cosX = Math.cos(camera.pitch);
-            let sinX = Math.sin(camera.pitch);
-            let y2 = y * cosX - z1 * sinX;
-            let z2 = y * sinX + z1 * cosX;
-
-            const centerX = canvas.width * 0.44;
-            const centerY = canvas.height * 0.48;
-            const factor = 320 * camera.zoom / (320 + z2);
-
-            return { x: centerX + x1 * factor, y: centerY - y2 * factor, scale: factor, depth: z2 };
-        }
-
-        // Manejo de clicks e interacciones de pantalla táctil
-        canvas.addEventListener('mousedown', (e) => {
-            camera.isDragging = true;
-            camera.startX = e.clientX;
-            camera.startY = e.clientY;
-            detectObjectClick(e.clientX, e.clientY);
-        });
-
-        canvas.addEventListener('mousemove', (e) => {
-            if (!camera.isDragging) return;
-            camera.yaw += (e.clientX - camera.startX) * 0.007;
-            camera.pitch += (e.clientY - camera.startY) * 0.007;
-            camera.pitch = Math.max(-Math.PI/2.3, Math.min(Math.PI/2.3, camera.pitch));
-            camera.startX = e.clientX;
-            camera.startY = e.clientY;
-        });
-
-        window.addEventListener('mouseup', () => camera.isDragging = false);
-
-        // Soporte de gestos multitouch para dispositivos móviles
-        canvas.addEventListener('touchstart', (e) => {
-            if(e.touches.length === 1) {
-                camera.isDragging = true;
-                camera.startX = e.touches[0].clientX;
-                camera.startY = e.touches[0].clientY;
-                detectObjectClick(e.touches[0].clientX, e.touches[0].clientY);
-            }
-        });
-        canvas.addEventListener('touchmove', (e) => {
-            if (!camera.isDragging || e.touches.length !== 1) return;
-            camera.yaw += (e.touches[0].clientX - camera.startX) * 0.01;
-            camera.pitch += (e.touches[0].clientY - camera.startY) * 0.01;
-            camera.startX = e.touches[0].clientX;
-            camera.startY = e.touches[0].clientY;
-        });
-        canvas.addEventListener('touchend', () => camera.isDragging = false);
-
-        canvas.addEventListener('wheel', (e) => {
-            camera.zoom = Math.max(0.4, Math.min(3.0, camera.zoom - e.deltaY * 0.001));
-        });
-
-        function detectObjectClick(mx, my) {
-            // Comprobar Colisiones con Módulo Biomecánico Superior (Turbina)
-            let pTurbine = project3D(0, -165, 0);
-            if (Math.hypot(mx - pTurbine.x, my - pTurbine.y) < 60 * pTurbine.scale) {
-                showInfoBox("BIOMECHANICAL TURBINE", translations[currentLang].turbineText);
-                logToConsole("Interrogating hybrid biomechanical flagellar induction core.");
-                return;
-            }
-
-            // Comprobar Nodos IA
-            for (let node of entities.aiNodes) {
-                let proj = project3D(node.x, node.y, node.z);
-                if (Math.hypot(mx - proj.x, my - proj.y) < 16 * proj.scale) {
-                    showInfoBox(node.id, translations[currentLang].nodeSelected || (translations[currentLang].nodeText + node.id) + ` | Stability matrix: ${node.stability.toFixed(2)}% FLOPS.`);
-                    logToConsole(`Coupled telemetry line to: ${node.id}`);
-                    return;
-                }
-            }
-
-            // Comprobar Bacterias
-            for (let b of entities.bacteria) {
-                let proj = project3D(b.x, b.y, b.z);
-                if (Math.hypot(mx - proj.x, my - proj.y) < b.radius * proj.scale) {
-                    let text = b.type === 'cyanobacteria' ? translations[currentLang].bacteriaText : translations[currentLang].archaeaText;
-                    showInfoBox(b.type.toUpperCase(), text);
-                    logToConsole(`Bio-sensor linked to micro-cluster: ${b.id}`);
-                    return;
-                }
-            }
-        }
-
-        function showInfoBox(title, text) {
-            const box = document.getElementById('info-box');
-            document.getElementById('info-title').innerText = title;
-            document.getElementById('info-desc').innerText = text;
-            box.style.display = 'block';
-        }
-
-        function closeInfo() { document.getElementById('info-box').style.display = 'none'; }
-
-        // Bucle Principal con Motores de Física Modular Integrados
-        function mainLoop() {
-            if (state.arActive) {
-                ctx.clearRect(0, 0, canvas.width, canvas.height);
-            } else {
-                ctx.fillStyle = viewMode === 'xray' ? 'rgba(3, 5, 8, 1)' : 'rgba(5, 7, 10, 1)';
-                ctx.fillRect(0, 0, canvas.width, canvas.height);
-            }
-
-            const currentSpeed = state.speed;
-            const metabolicModifier = state.metabolic / 75;
-
-            // Simulación Física: Rotación e Inercia de la Turbina Biomecánica
-            state.torque = (state.metabolic * 0.014 + state.co2 * 0.003).toFixed(2);
-            document.getElementById('val-torque').innerText = state.torque + " N·m";
-            state.turbineRotation += (parseFloat(state.torque) * 0.04) * currentSpeed;
-
-            // Telemetría avanzada acumulativa
-            state.totalFuel += (state.co2 * state.metabolic * 0.000003) * currentSpeed;
-            document.getElementById('metric-fuel').innerText = state.totalFuel.toFixed(5) + " L";
-            
-            const realEff = Math.min(98.8, (state.solar * 0.45 + state.co2 * 0.35 + state.metabolic * 0.15)).toFixed(1);
-            document.getElementById('metric-eff').innerText = realEff + "%";
-            document.getElementById('metric-volt').innerText = (1.05 + (state.metabolic * 0.0035)).toFixed(2) + " mV";
-            document.getElementById('metric-stress').innerText = (state.metabolic > 105 ? (state.metabolic - 100) * 1.1 : 4.8).toFixed(1) + "%";
-
-            // Dibujar rejilla base holográfica táctica
-            if(viewMode !== 'thermal') drawGrid();
-
-            let renderQueue = [];
-
-            // 1. Añadir Estructura de Nanocables y Enlaces Vectoriales
-            entities.nanowires.forEach(wire => {
-                let p1 = project3D(wire.from.x, wire.from.y, wire.from.z);
-                let p2 = project3D(wire.to.x, wire.to.y, wire.to.z);
-                renderQueue.push({ type: 'nanowire', p1, p2, depth: (p1.depth + p2.depth)/2 });
-            });
-
-            // 2. Añadir Nuevos Módulos de Simulación Avanzada: Turbinas Biomecánicas Híbridas (Top & Bottom)
-            renderQueue.push({ type: 'biomech_module', yOffset: -165, angle: state.turbineRotation, depth: project3D(0, -165, 0).depth });
-            renderQueue.push({ type: 'biomech_module', yOffset: 165, angle: -state.turbineRotation * 0.7, depth: project3D(0, 165, 0).depth });
-
-            // 3. Añadir Microorganismos con Estados Dinámicos Extra (Escala/Color)
-            entities.bacteria.forEach(b => {
-                b.phase += (0.02 + Math.random()*0.02) * currentSpeed * metabolicModifier;
-                let dynamicRadius = b.radius + Math.sin(b.phase) * 1.8;
-                let proj = project3D(b.x, b.y, b.z);
-                renderQueue.push({ type: 'bacteria', bType: b.type, x: proj.x, y: proj.y, scale: proj.scale, radius: dynamicRadius, depth: proj.depth });
-            });
-
-            // 4. Añadir Nodos IA del Enjambre Cuántico
-            entities.aiNodes.forEach(node => {
-                let proj = project3D(node.x, node.y, node.z);
-                renderQueue.push({ type: 'ainode', id: node.id, x: proj.x, y: proj.y, scale: proj.scale, depth: proj.depth });
-            });
-
-            // 5. Física Modular: Procesamiento de Fluidos y Colisiones Moleculares Reales
-            entities.particles.forEach(p => {
-                p.y += p.vy * currentSpeed * metabolicModifier;
-                p.x += p.vx * currentSpeed;
-                p.z += p.vz * currentSpeed;
-
-                // Colisión elástica contra las fronteras cilíndricas del reactor (Radio de contención = 140)
-                let currentRadius = Math.hypot(p.x, p.z);
-                if (currentRadius > 135) {
-                    // Inversión de vectores de velocidad (Rebote físico modular)
-                    p.vx *= -0.9;
-                    p.vz *= -0.9;
-                    p.x = (p.x / currentRadius) * 134;
-                    p.z = (p.z / currentRadius) * 134;
-                }
-
-                if (p.y > 150) { 
-                    p.y = -150; 
-                    p.x = (Math.random() - 0.5) * 120; 
-                    p.z = (Math.random() - 0.5) * 120; 
-                }
-
-                let proj = project3D(p.x, p.y, p.z);
-                renderQueue.push({ type: 'particle', x: proj.x, y: proj.y, scale: proj.scale, size: p.size, colorShift: p.colorShift, depth: proj.depth });
-            });
-
-            // Ordenamiento por profundidad real de escena (Algoritmo del Pintor)
-            renderQueue.sort((a, b) => b.depth - a.depth);
-
-            // Fase de Dibujado y Ejecución de Shaders Procedurales
-            renderQueue.forEach(item => {
-                if (item.scale < 0.05) return;
-
-                if (item.type === 'nanowire') {
-                    ctx.beginPath();
-                    ctx.moveTo(item.p1.x, item.p1.y);
-                    ctx.lineTo(item.p2.x, item.p2.y);
-                    if (viewMode === 'quantum') {
-                        ctx.strokeStyle = 'rgba(255, 255, 255, 0.4)';
-                        ctx.lineWidth = 1.5 * item.p1.scale;
-                    } else {
-                        ctx.strokeStyle = viewMode === 'thermal' ? 'rgba(255,100,0,0.15)' : 'rgba(0, 243, 255, 0.15)';
-                        ctx.lineWidth = 1 * item.p1.scale;
-                    }
-                    ctx.stroke();
-                } 
-                else if (item.type === 'biomech_module') {
-                    // Renderizado Avanzado de la Turbina de Torque Flagelar en 3D
-                    let pCenter = project3D(0, item.yOffset, 0);
-                    ctx.beginPath();
-                    for (let a = 0; a <= Math.PI * 2; a += 0.3) {
-                        let tx = Math.cos(a) * 130;
-                        let tz = Math.sin(a) * 130;
-                        let tp = project3D(tx, item.yOffset, tz);
-                        if (a === 0) ctx.moveTo(tp.x, tp.y); else ctx.lineTo(tp.x, tp.y);
-                    }
-                    ctx.closePath();
-                    ctx.strokeStyle = viewMode === 'thermal' ? 'rgba(255, 0, 100, 0.5)' : 'var(--neon-blue)';
-                    ctx.lineWidth = 2 * pCenter.scale;
-                    ctx.fillStyle = 'rgba(0,0,0,0.3)';
-                    ctx.fill();
-                    ctx.stroke();
-
-                    // Aspas de la Turbina (Física Mecánica Visible)
-                    for (let i = 0; i < 4; i++) {
-                        let bladeAngle = item.angle + (i * Math.PI / 2);
-                        let bx = Math.cos(bladeAngle) * 125;
-                        let bz = Math.sin(bladeAngle) * 125;
-                        let pBlade = project3D(bx, item.yOffset, bz);
-                        ctx.beginPath();
-                        ctx.moveTo(pCenter.x, pCenter.y);
-                        ctx.lineTo(pBlade.x, pBlade.y);
-                        ctx.strokeStyle = 'rgba(255,255,255,0.7)';
-                        ctx.lineWidth = 3 * pCenter.scale;
-                        ctx.stroke();
-                    }
-                } 
-                else if (item.type === 'bacteria') {
-                    ctx.beginPath();
-                    ctx.arc(item.x, item.y, item.radius * item.scale, 0, Math.PI * 2);
-                    
-                    if (viewMode === 'thermal') {
-                        ctx.fillStyle = item.bType === 'cyanobacteria' ? 'rgba(255, 60, 0, 0.7)' : 'rgba(200, 0, 255, 0.7)';
-                        ctx.strokeStyle = '#fff';
-                    } else if (viewMode === 'xray') {
-                        ctx.fillStyle = 'transparent';
-                        ctx.strokeStyle = item.bType === 'cyanobacteria' ? 'var(--neon-blue)' : 'var(--neon-magenta)';
-                    } else {
-                        ctx.fillStyle = item.bType === 'cyanobacteria' ? `rgba(0, 243, 255, ${0.45 + state.solar*0.002})` : 'rgba(255, 0, 110, 0.55)';
-                        ctx.strokeStyle = 'rgba(255,255,255,0.3)';
-                    }
-                    ctx.lineWidth = 1 * item.scale;
-                    ctx.fill();
-                    ctx.stroke();
-                } 
-                else if (item.type === 'ainode') {
-                    ctx.beginPath();
-                    ctx.arc(item.x, item.y, 9 * item.scale, 0, Math.PI * 2);
-                    ctx.fillStyle = viewMode === 'thermal' ? '#ff0000' : '#ffffff';
-                    ctx.strokeStyle = 'var(--neon-blue)';
-                    ctx.lineWidth = 2 * item.scale;
-                    ctx.fill();
-                    ctx.stroke();
-
-                    // Anillo de difracción del enjambre
-                    ctx.beginPath();
-                    ctx.arc(item.x, item.y, 18 * item.scale, 0, Math.PI * 2);
-                    ctx.strokeStyle = 'rgba(0, 243, 255, 0.3)';
-                    ctx.stroke();
-                } 
-                else if (item.type === 'particle') {
-                    ctx.beginPath();
-                    ctx.arc(item.x, item.y, item.size * item.scale, 0, Math.PI * 2);
-                    if (item.colorShift) {
-                        ctx.fillStyle = 'var(--neon-magenta)';
-                    } else {
-                        ctx.fillStyle = viewMode === 'thermal' ? 'rgba(255,255,0,0.8)' : `rgba(255, 255, 255, ${0.4 + (state.metabolic*0.003)})`;
-                    }
-                    ctx.fill();
-                }
-            });
-
-            // Dibujar la carcasa estructural externa del cilindro
-            if(viewMode !== 'quantum') drawReactorHull();
-
-            requestAnimationFrame(mainLoop);
-        }
-
-        function drawGrid() {
-            ctx.strokeStyle = 'rgba(0, 243, 255, 0.05)';
-            ctx.lineWidth = 1;
-            const size = 5;
-            const gap = 50;
-            for (let i = -size; i <= size; i++) {
-                let p1 = project3D(i * gap, -150, -size * gap);
-                let p2 = project3D(i * gap, -150, size * gap);
-                ctx.beginPath(); ctx.moveTo(p1.x, p1.y); ctx.lineTo(p2.x, p2.y); ctx.stroke();
-
-                let p3 = project3D(-size * gap, -150, i * gap);
-                let p4 = project3D(size * gap, -150, i * gap);
-                ctx.beginPath(); ctx.moveTo(p3.x, p3.y); ctx.lineTo(p4.x, p4.y); ctx.stroke();
-            }
-        }
-
-        function drawReactorHull() {
-            ctx.strokeStyle = viewMode === 'xray' ? 'rgba(0, 243, 255, 0.4)' : 'rgba(0, 243, 255, 0.15)';
-            ctx.lineWidth = 1.5;
-            const layers = [-150, -75, 0, 75, 150];
-            
-            layers.forEach(h => {
-                ctx.beginPath();
-                for (let a = 0; a <= Math.PI * 2; a += 0.2) {
-                    let p = project3D(Math.cos(a) * 135, h, Math.sin(a) * 135);
-                    if (a === 0) ctx.moveTo(p.x, p.y); else ctx.lineTo(p.x, p.y);
-                }
-                ctx.closePath();
-                ctx.stroke();
-            });
-
-            for (let a = 0; a < Math.PI * 2; a += Math.PI / 2) {
-                let tP = project3D(Math.cos(a) * 135, -150, Math.sin(a) * 135);
-                let bP = project3D(Math.cos(a) * 135, 150, Math.sin(a) * 135);
-                ctx.beginPath(); ctx.moveTo(tP.x, tP.y); ctx.lineTo(bP.x, bP.y); ctx.stroke();
-            }
-        }
-
-        // Logs automáticos de inicialización del AutoML de alta fidelidad
-        setTimeout(() => logToConsole("Parsing hybrid biomechanical energy conversions...", "info"), 400);
-        setTimeout(() => logToConsole("Coupling advanced fluid mechanics and boundary collision algorithms...", "info"), 1000);
-        setTimeout(() => logToConsole("Swarm intelligence network integrated with local physical coordinates.", "success"), 1600);
-        setTimeout(() => logToConsole("Digital Twin operational. Deep analytics ready for institutional view.", "success"), 2200);
-
-        initEntities();
-        evaluateLogicGates();
-        mainLoop();
-    </script>
+    <div>
+      <div class="sec-title"><span data-i18n="secBio">Biomecánica &amp; Física Modular</span></div>
+      <div class="slider-row">
+        <div class="slider-label"><span data-i18n="lblPorosity">Porosidad Bio-Cemento</span><strong id="valPorosity">45%</strong></div>
+        <input type="range" id="slPorosity" min="30" max="60" value="45" oninput="updateParam('porosity', this.value)">
+      </div>
+      <div class="slider-row">
+        <div class="slider-label"><span data-i18n="lblElectro">Electroforesis Inteligente</span><strong id="valElectro">65 mV</strong></div>
+        <input type="range" id="slElectro" min="10" max="120" value="65" oninput="updateParam('electro', this.value)">
+      </div>
+      <div style="display:flex; gap:5px; margin-top:4px;">
+        <button style="flex:1" onclick="triggerAutoRepair()" data-i18n="btnRepair">Auto-Reparación</button>
+        <button style="flex:1" class="btn-accent" onclick="triggerViralTransduction()" data-i18n="btnTransduct">Transducción ADN</button>
+      </div>
+    </div>
+
+    <div>
+      <div class="sec-title"><span data-i18n="secEnergy">Energía Híbrida &amp; IA Enjambre</span></div>
+      <div class="slider-row">
+        <div class="slider-label"><span data-i18n="lblSolar">Irradiación Solar (Fotólisis)</span><strong id="valSolar">820 W/m²</strong></div>
+        <input type="range" id="slSolar" min="150" max="1200" value="820" oninput="updateParam('solar', this.value)">
+      </div>
+      <div class="slider-row">
+        <div class="slider-label"><span data-i18n="lblCO2">Flujo CO₂ / H⁺ (Vulcano)</span><strong id="valCO2">74%</strong></div>
+        <input type="range" id="slCO2" min="20" max="100" value="74" oninput="updateParam('co2', this.value)">
+      </div>
+      <div class="slider-row">
+        <div class="slider-label"><span data-i18n="lblSwarm">Nodos IA Enjambre (DQB)</span><strong id="valSwarm">24</strong></div>
+        <input type="range" id="slSwarm" min="8" max="48" value="24" oninput="updateParam('swarm', this.value)">
+      </div>
+      <div style="display:grid; grid-template-columns:repeat(4,1fr); gap:4px; margin-top:4px;">
+        <button class="active" data-algo="VQE" onclick="setQuantumAlgo('VQE')">VQE</button>
+        <button data-algo="QAOA" onclick="setQuantumAlgo('QAOA')">QAOA</button>
+        <button data-algo="QMD" onclick="setQuantumAlgo('QMD')">QMD</button>
+        <button data-algo="QRL" onclick="setQuantumAlgo('QRL')">QRL</button>
+      </div>
+    </div>
+
+    <div>
+      <div class="sec-title"><span data-i18n="secTerritory">Escenario Territorial &amp; Shaders</span></div>
+      <select id="selBiome" onchange="setBiome(this.value)" style="margin-bottom:6px;">
+        <option value="standard" data-i18n="bioStd">Consorcio Urbano / Estándar</option>
+        <option value="postconflict" data-i18n="bioPost">Territorio Post-Conflicto / Vulnerable</option>
+        <option value="amazon" data-i18n="bioAmazon">Amazonía (Suelos Ácidos)</option>
+        <option value="arid" data-i18n="bioArid">Zona Árida (Alta Salinidad)</option>
+      </select>
+      <div style="display:grid; grid-template-columns:1fr 1fr 1fr; gap:4px; margin-bottom:6px;">
+        <button class="active" data-shader="0" onclick="setShaderMode(0)" data-i18n="shPBR">PBR Bio</button>
+        <button data-shader="1" onclick="setShaderMode(1)" data-i18n="shXray">Cuántico</button>
+        <button data-shader="2" onclick="setShaderMode(2)" data-i18n="shThermal">Térmico</button>
+      </div>
+      <div class="slider-row">
+        <div class="slider-label"><span data-i18n="lblLight">Iluminación Cinematográfica</span><strong id="valLight">85%</strong></div>
+        <input type="range" id="slLight" min="30" max="130" value="85" oninput="updateParam('light', this.value)">
+      </div>
+    </div>
+  </aside>
+
+  <div class="center-stage">
+    <div class="tour-banner" id="tourBanner">
+      <div class="tour-head">
+        <strong id="tourTitle">1/6</strong>
+        <button onclick="closeTour()" style="padding:2px 8px;">✕</button>
+      </div>
+      <div class="tour-body" id="tourBody"></div>
+      <div class="tour-meta" id="tourMeta"></div>
+      <div class="tour-actions">
+        <button onclick="prevTour()" data-i18n="tourPrev">← Anterior</button>
+        <span id="tourStepLabel" style="font-size:11px; color:var(--muted);">1 / 6</span>
+        <button class="active" onclick="nextTour()" data-i18n="tourNext">Siguiente →</button>
+      </div>
+    </div>
+  </div>
+
+  <aside class="hud-right" id="hudRight">
+    <div>
+      <div class="sec-title"><span data-i18n="secTelemetry">Telemetría RESS-Bio en Vivo</span></div>
+      <div class="kpi-grid">
+        <div class="kpi-card ok">
+          <div class="k-lbl" data-i18n="kpiEff">Eficiencia Neta</div>
+          <div class="k-val" id="kpiEff">64.8%</div>
+        </div>
+        <div class="kpi-card cy">
+          <div class="k-lbl" data-i18n="kpiFuel">Prometeo Fuel</div>
+          <div class="k-val" id="kpiFuel">412 L/d</div>
+        </div>
+        <div class="kpi-card">
+          <div class="k-lbl" data-i18n="kpiCond">Conductividad</div>
+          <div class="k-val" id="kpiCond">1.2e4 S/m</div>
+        </div>
+        <div class="kpi-card vi">
+          <div class="k-lbl" data-i18n="kpiCoherence">Coherencia DQB</div>
+          <div class="k-val" id="kpiCoherence">97.4%</div>
+        </div>
+      </div>
+    </div>
+
+    <div class="sensor-strip">
+      <div><span data-i18n="sensPH">pH Matriz</span><strong id="valPH">7.2</strong></div>
+      <div><span data-i18n="sensTemp">Temp.</span><strong id="valTemp">48.5 °C</strong></div>
+      <div><span data-i18n="sensO2">Salida O₂</span><strong id="valO2">186 kg/d</strong></div>
+    </div>
+
+    <div class="chart-box">
+      <div class="sec-title" style="margin-bottom:3px;"><span data-i18n="secCurve">Curva Metabólica / Energética</span></div>
+      <canvas id="telemetryChart" width="240" height="60"></canvas>
+    </div>
+
+    <div class="inspector-box" id="inspectorBox">
+      <h4 id="inspTitle" data-i18n="inspDefaultTitle">Núcleo Biofísico RESS-Bio ("El Cuerpo")</h4>
+      <p id="inspBody" data-i18n="inspDefaultBody">Matriz viva de bio-cemento (Bacillus thuringiensis + grafeno), cianobacterias Prometeo, arqueas Vulcano y red neural Geobacter. Haga clic en cualquier edificio o módulo 3D para inspeccionar.</p>
+    </div>
+
+    <div style="flex:1; display:flex; flex-direction:column;">
+      <div class="sec-title">
+        <span data-i18n="secLog">Registro AutoML Responsable</span>
+        <button style="padding:2px 6px; font-size:9px;" class="btn-warn" onclick="triggerDecoherenceTest()" data-i18n="btnAnomaly">Test Anomalía</button>
+      </div>
+      <div class="log-list" id="logList"></div>
+    </div>
+  </aside>
+</main>
+
+<footer class="app-footer">
+  <div class="footer-group">
+    <button onclick="toggleHUD('left')" data-i18n="toggleControls">Panel Simulador</button>
+    <button onclick="toggleHUD('right')" data-i18n="toggleTelemetry">Panel Telemetría</button>
+    <button onclick="toggleFocus3D()" id="btnFocus3D" data-i18n="btnFocus3D">Vista 3D Libre</button>
+    <button id="btnPause" onclick="togglePause()" data-i18n="btnPause">Pausar</button>
+    <button onclick="toggleOrbit()" id="btnOrbit" class="active" data-i18n="btnAutoOrbit">Auto-Órbita</button>
+    <button onclick="toggleLabels()" id="btnLabels" class="active" data-i18n="btnLabels">Etiquetas 3D</button>
+    <button onclick="toggleContrast()" id="btnContrast" data-i18n="btnContrast">Accesibilidad</button>
+    <button onclick="resetPrototype()" id="btnReset" class="btn-warn" data-i18n="btnReset">Reiniciar Vista</button>
+  </div>
+  <div class="footer-hint">
+    <span id="hintText" data-i18n="hintNav">Arrastrar: Rotar · Rueda: Zoom · Shift+Arrastrar: Mover · Clic 3D: Inspeccionar</span>
+  </div>
+</footer>
+
+<div class="modal-overlay" id="modalOverlay">
+  <div class="modal-card">
+    <div class="modal-header">
+      <div class="modal-tabs">
+        <button class="active" data-tab="vision" onclick="switchModalTab('vision')" data-i18n="tabVision">Visión &amp; Arquitectura</button>
+        <button data-tab="agora" onclick="switchModalTab('agora')" data-i18n="tabAgora">Ágora, NFTs &amp; Juego Evolución</button>
+        <button data-tab="automl" onclick="switchModalTab('automl')" data-i18n="tabAutoML">Pipeline AutoML &amp; Riesgos</button>
+        <button data-tab="glossary" onclick="switchModalTab('glossary')" data-i18n="tabGlossary">Glosario &amp; Plantillas YAML</button>
+      </div>
+      <button onclick="closeModal()">✕</button>
+    </div>
+    <div class="modal-body" id="modalBody"></div>
+  </div>
+</div>
+
+<script>
+// ============================================================================
+// 1. MULTILINGUAL DICTIONARY (ES / EN / ZH) - 100% COVERAGE ACROSS ALL FEATURES
+// ============================================================================
+const I18N = {
+  es: {
+    docTitle: "Proyecto Prometeo · RESS-Bio y Ágora Energética 3D",
+    appTitle: "PROYECTO PROMETEO · RESS-BIO 3D",
+    appSub: "Gemelo Digital Cuántico-Biológico & Ágora Energética",
+    camCampus: "Campus", camReactor: "RESS-Bio", camDQB: "DQB IA", camLabs: "Labs/Oficinas", camNano: "Nanométrica",
+    btnTour: "Recorrido Guiado", btnVision: "Visión & Arquitectura", btnAgoraHub: "Ágora & Evolución", btnAutoML: "AutoML & Riesgos",
+    secModes: "Modos Operativos (SOP)",
+    sop1Title: "SOP-01", sop2Title: "SOP-02", sop3Title: "SOP-03",
+    sop1Desc: "Activación Bio-Cemento", sop2Desc: "DQB Tiempo Real", sop3Desc: "Evolución Genética",
+    agoraBtn: "ÁGORA", agoraDesc: "Tokenización & VR",
+    secBio: "Biomecánica & Física Modular",
+    lblPorosity: "Porosidad Bio-Cemento", lblElectro: "Electroforesis Inteligente",
+    btnRepair: "Auto-Reparación", btnTransduct: "Transducción ADN",
+    secEnergy: "Energía Híbrida & IA Enjambre",
+    lblSolar: "Irradiación Solar (Fotólisis)", lblCO2: "Flujo CO₂ / H⁺ (Vulcano)", lblSwarm: "Nodos IA Enjambre (DQB)",
+    secTerritory: "Escenario Territorial & Shaders",
+    bioStd: "Consorcio Urbano / Estándar", bioPost: "Territorio Post-Conflicto / Vulnerable",
+    bioAmazon: "Amazonía (Suelos Ácidos)", bioArid: "Zona Árida (Alta Salinidad)",
+    shPBR: "PBR Bio", shXray: "Cuántico", shThermal: "Térmico",
+    lblLight: "Iluminación Cinematográfica",
+    secTelemetry: "Telemetría RESS-Bio en Vivo",
+    kpiEff: "Eficiencia Neta", kpiFuel: "Prometeo Fuel", kpiCond: "Conductividad", kpiCoherence: "Coherencia DQB",
+    unitFuel: "L/d", unitO2: "kg/d",
+    sensPH: "pH Matriz", sensTemp: "Temp.", sensO2: "Salida O₂",
+    secCurve: "Curva Metabólica / Energética",
+    inspDefaultTitle: "Núcleo Biofísico RESS-Bio (\"El Cuerpo\")",
+    inspDefaultBody: "Matriz viva de bio-cemento (Bacillus thuringiensis + grafeno), cianobacterias Prometeo, arqueas Vulcano y red neural Geobacter. Haga clic en cualquier edificio o módulo 3D para inspeccionar.",
+    secLog: "Registro AutoML Responsable", btnAnomaly: "Test Anomalía",
+    toggleControls: "Panel Simulador", toggleTelemetry: "Panel Telemetría",
+    btnPause: "Pausar", btnResume: "Reanudar", btnAutoOrbit: "Auto-Órbita",
+    btnLabels: "Etiquetas 3D", btnContrast: "Accesibilidad", btnFocus3D: "Vista 3D Libre", btnReset: "Reiniciar Vista", logReset: "Estado visual y simulación restablecidos al estado inicial.",
+    hintNav: "Arrastrar: Rotar · Rueda: Zoom · Shift+Arrastrar: Mover · Clic 3D: Inspeccionar",
+    tourPrev: "← Anterior", tourNext: "Siguiente →",
+    tabVision: "Visión & Arquitectura", tabAgora: "Ágora, NFTs & Juego Evolución",
+    tabAutoML: "Pipeline AutoML & Riesgos", tabGlossary: "Glosario & Plantillas YAML",
+    logInit: "Sistema RESS-Bio inicializado. Conectividad bioelectrónica >95%.",
+    logSOP1: "SOP-01 activo: Escaneo acústico y calibración de matriz de bio-cemento.",
+    logSOP2: "SOP-02 activo: Simulador cuántico DQB ejecutando pulsos de terahertz.",
+    logSOP3: "SOP-03 activo: Evolución genética supervisada y síntesis de ADN in situ.",
+    logAgora: "Ágora Energética activa: Tokenización NFT de Prometeo Fuel y votación VR.",
+    logRepair: "Pulso EM de auto-reparación ejecutado: microfisuras selladas por Bacillus.",
+    logTransduct: "Transducción viral dirigida completada: fagos no patógenos integrados.",
+    logAlgo: "Algoritmo cuántico DQB cambiado a: ",
+    logShader: "Shader 3D cambiado a: ",
+    logBiome: "Escenario territorial adaptado a: ",
+    logAnomaly: "Alerta: Decoherencia cuántica simulada → Redundancia en nodos comunitarios activada.",
+    signs3D: {
+      ress: ["PROYECTO PROMETEO", "RESS-BIO · BIO-CEMENTO"],
+      biolab: ["BIO-LABS", "MICROBIOTA & ADN IN SITU"],
+      dqb: ["DQB QUANTUM AI", "VQE · QAOA · QMD · QRL"],
+      agora: ["ÁGORA ENERGÉTICA", "GOBERNANZA & TOKENIZACIÓN"]
+    },
+    algoTips: {
+      VQE: "Variational Quantum Eigensolver: energía enzimática",
+      QAOA: "Quantum Approximate Optimization: configuración molecular",
+      QMD: "Quantum Molecular Dynamics: evolución proteica",
+      QRL: "Quantum Reinforcement Learning: adaptación metabólica"
+    },
+    dnaCatalog: {
+      photolysis: "Prometeo-Fotólisis+",
+      vulcano: "Vulcano-C8-C18",
+      geobacter: "Geobacter-Redox+",
+      thermo: "Termo-Resiliencia",
+      salinity: "Salinidad-Adapt"
+    },
+    pipeStages: [
+      ["1. Fuentes de Datos", "metabólicas, cuánticas, VR/NFT"],
+      ["2. Preprocesamiento", "normalización, semántica, ética"],
+      ["3. Selección de Modelo", "Redes Cuánticas, Genético, Afectivo"],
+      ["4. Entrenamiento", "Tiempo Real y Federado"],
+      ["5. Validación", "Auditoría Ética Multinormativa"],
+      ["6. Despliegue", "DQB + Logs + Espejo VR"]
+    ],
+    labels3D: {
+      reactor: "RESS-Bio · El Cuerpo", dqb: "DQB · La Mente (IA)", agoraL: "Ágora VR / NFT",
+      agoraR: "Ágora Gobernanza", biolab: "Bio-Labs", dqbcenter: "Centro Cuántico DQB",
+      offices: "Oficinas Consorcio", parking: "Parqueo Eco-Tech"
+    },
+    sopSteps: {
+      sop1: [["1. Escaneo acústico bio-cemento", "OK"], ["2. Inoculación Prometeo/Vulcano", "OK"], ["3. Calibración fluorescencia/redox", "OK"], ["4. Conductividad ≥ 10³ S/m", "1.2e4"]],
+      sop2: [["1. Simulador VQE/QAOA/QMD", "ACTIVO"], ["2. Lectura sensores plasmónicos", "OK"], ["3. Pulsos Terahertz + Electroforesis", "ACTIVO"], ["4. Eficiencia sostenida ≥ 60%", ">60%"]],
+      sop3: [["1. Algoritmo evolutivo ADN", "OK"], ["2. Biorobot síntesis in situ", "ACTIVO"], ["3. Transducción fagos no patógenos", "OK"], ["4. Estabilidad genética 72h", "≥80%"]],
+      agora: [["1. Acuñación NFT por litro Fuel", "ACTIVO"], ["2. Consenso afectivo territorial", "OK"], ["3. Espejo abierto Gemelo VR", "SYNC"], ["4. Juego de la Evolución", "LISTO"]]
+    },
+    tour: [
+      { cam: 'campus', title: "1/6 · ¿Qué es el Proyecto Prometeo?", body: "Es un organismo tecnológico autoevolutivo que fusiona biotecnología, inteligencia artificial cuántica y gobernanza comunitaria para superar la dependencia de combustibles fósiles y megainfraestructuras extractivas.", in: "Luz solar, CO₂, H₂O, nutrientes", out: "Prometeo Fuel (CH₄/C8-C18), O₂, Calor" },
+      { cam: 'reactor', title: "2/6 · RESS-Bio ('El Cuerpo')", body: "Matriz viva de bio-cemento (Bacillus thuringiensis + grafeno, 0.9 g/cm³, >2 GPa) que hospeda Cianobacterias Prometeo (fotosíntesis inversa) y Arqueas Vulcano (metanogénesis invertida) conectadas por nanocables Geobacter.", in: "Fotones solares + CO₂ + H⁺", out: "Hidrocarburos C8-C18 (>60% ef.)" },
+      { cam: 'dqb', title: "3/6 · Directorio Cuántico-Biológico DQB ('La Mente')", body: "Conciencia algorítmica distribuida (nodos locales, remotos Braket/Qiskit y comunitarios). Ejecuta VQE, QAOA, QMD y QRL para estimular genes con pulsos de terahertz y redistribuir nutrientes por electroforesis.", in: "Sensores redox, pH, fluorescencia", out: "Pulsos Terahertz + Electroforesis" },
+      { cam: 'nano', title: "4/6 · Evolución Dirigida por IA (SOP-03)", body: "El DQB diseña secuencias de ADN mediante selección adaptativa y cruzamiento simbiótico, un biorobot las sintetiza in situ y fagos no patógenos realizan transducción selectiva.", in: "Secuencias ADN + validación ética", out: "+15% producción hidrocarburos" },
+      { cam: 'labs', title: "5/6 · Infraestructura Física y Escala Humana", body: "El complejo integra Laboratorios de Bioingeniería (síntesis y microscopía), Centro Cognitivo DQB (GPU/cuántica), Oficinas de Gobernanza y Parqueo con marquesinas solares y vehículos limpios.", in: "Operación institucional + datos", out: "Trazabilidad y transferencia territorial" },
+      { cam: 'campus', title: "6/6 · Arquitectura del Ágora Energética", body: "Cada litro de Prometeo Fuel genera un NFT trazable que financia ciencia abierta. Los ciudadanos participan en el Gemelo Digital VR y diseñan enzimas en el Juego de la Evolución.", in: "Votación y diseño ciudadano", out: "Soberanía energética y bien común" }
+    ],
+    targets: {
+      reactor: { title: "Núcleo Biofísico RESS-Bio (\"El Cuerpo\")", body: "Densidad 0.9 g/cm³, resistencia >2 GPa, conductividad 10⁴ S/m. Alberga Cianobacterias Prometeo (fotosíntesis inversa) y Arqueas Vulcano (metanogénesis invertida CH₄ / C8-C18)." },
+      dqb: { title: "Directorio Cuántico-Biológico DQB (\"La Mente\")", body: "Conciencia algorítmica distribuida con nodos locales, remotos y comunitarios. Ejecuta VQE, QAOA, QMD y QRL emitiendo pulsos de terahertz y electroforesis inteligente." },
+      agora: { title: "Plataformas del Ágora Energética", body: "Espacio de gobernanza comunitaria, gemelo digital en Realidad Virtual y tokenización NFT por cada litro de Prometeo Fuel producido para financiar ciencia abierta." },
+      biolab: { title: "Edificio de Laboratorios de Bioingeniería", body: "Laboratorios clínicos con biorreactores de cepas extremófilas, microscopía electrónica, síntesis de ADN in situ y control de calidad genética." },
+      dqbcenter: { title: "Centro Cognitivo DQB & Cómputo Cuántico", body: "Infraestructura física para aceleradores GPU, enlaces a procesadores cuánticos (Braket/Qiskit) y auditoría ética multinormativa del pipeline AutoML." },
+      offices: { title: "Oficinas de Gobernanza & Consorcio Prometeo", body: "Sede administrativa para diplomacia científica, comités de ética algorítmica, transferencia territorial y gestión comunitaria." },
+      parking: { title: "Parqueo Eco-Tecnológico & Movilidad", body: "Área de estacionamiento a escala humana con marquesinas solares, vehículos eléctricos y unidades propulsadas por Prometeo Fuel." }
+    }
+  },
+  en: {
+    docTitle: "Project Prometheus · RESS-Bio & Energy Agora 3D",
+    appTitle: "PROJECT PROMETHEUS · RESS-BIO 3D",
+    appSub: "Quantum-Biological Digital Twin & Energy Agora",
+    camCampus: "Campus", camReactor: "RESS-Bio", camDQB: "DQB AI", camLabs: "Labs/Offices", camNano: "Nanoscale",
+    btnTour: "Guided Tour", btnVision: "Vision & Architecture", btnAgoraHub: "Agora & Evolution", btnAutoML: "AutoML & Risks",
+    secModes: "Operational Modes (SOP)",
+    sop1Title: "SOP-01", sop2Title: "SOP-02", sop3Title: "SOP-03",
+    sop1Desc: "Bio-Cement Activation", sop2Desc: "Real-Time DQB", sop3Desc: "Genetic Evolution",
+    agoraBtn: "AGORA", agoraDesc: "Tokenization & VR",
+    secBio: "Biomechanics & Modular Physics",
+    lblPorosity: "Bio-Cement Porosity", lblElectro: "Smart Electrophoresis",
+    btnRepair: "Self-Repair", btnTransduct: "DNA Transduction",
+    secEnergy: "Hybrid Energy & Swarm AI",
+    lblSolar: "Solar Irradiance (Photolysis)", lblCO2: "CO₂ / H⁺ Flow (Vulcano)", lblSwarm: "Swarm AI Nodes (DQB)",
+    secTerritory: "Territorial Scenario & Shaders",
+    bioStd: "Urban Consortium / Standard", bioPost: "Post-Conflict / Vulnerable Zone",
+    bioAmazon: "Amazonia (Acidic Soils)", bioArid: "Arid Zone (High Salinity)",
+    shPBR: "PBR Bio", shXray: "Quantum", shThermal: "Thermal",
+    lblLight: "Cinematic Lighting",
+    secTelemetry: "Live RESS-Bio Telemetry",
+    kpiEff: "Net Efficiency", kpiFuel: "Prometheus Fuel", kpiCond: "Conductivity", kpiCoherence: "DQB Coherence",
+    unitFuel: "L/d", unitO2: "kg/d",
+    sensPH: "Matrix pH", sensTemp: "Temp.", sensO2: "O₂ Output",
+    secCurve: "Metabolic / Energy Curve",
+    inspDefaultTitle: "RESS-Bio Biophysical Core (\"The Body\")",
+    inspDefaultBody: "Living bio-cement matrix (Bacillus thuringiensis + graphene), Prometheus cyanobacteria, Vulcano archaea, and Geobacter nanowire network. Click any 3D building or module to inspect.",
+    secLog: "Responsible AutoML Log", btnAnomaly: "Anomaly Test",
+    toggleControls: "Simulator Panel", toggleTelemetry: "Telemetry Panel",
+    btnPause: "Pause", btnResume: "Resume", btnAutoOrbit: "Auto-Orbit",
+    btnLabels: "3D Labels", btnContrast: "Accessibility", btnFocus3D: "Free 3D View", btnReset: "Reset View", logReset: "Visual representation and simulation restored to initial state.",
+    hintNav: "Drag: Rotate · Wheel: Zoom · Shift+Drag: Pan · Click 3D: Inspect",
+    tourPrev: "← Previous", tourNext: "Next →",
+    tabVision: "Vision & Architecture", tabAgora: "Agora, NFTs & Evolution Game",
+    tabAutoML: "AutoML Pipeline & Risks", tabGlossary: "Glossary & YAML Templates",
+    logInit: "RESS-Bio system initialized. Bioelectronic connectivity >95%.",
+    logSOP1: "SOP-01 active: Acoustic resonance scan & bio-cement matrix calibration.",
+    logSOP2: "SOP-02 active: DQB quantum simulator firing terahertz stimulation pulses.",
+    logSOP3: "SOP-03 active: Supervised genetic evolution & in-situ DNA synthesis.",
+    logAgora: "Energy Agora active: Prometheus Fuel NFT tokenization & VR governance.",
+    logRepair: "Self-repair EM pulse triggered: micro-fissures sealed by Bacillus.",
+    logTransduct: "Directed viral transduction complete: non-pathogenic phages integrated.",
+    logAlgo: "DQB quantum algorithm switched to: ",
+    logShader: "3D Shader switched to: ",
+    logBiome: "Territorial scenario adapted to: ",
+    logAnomaly: "Alert: Simulated quantum decoherence → Community node redundancy activated.",
+    signs3D: {
+      ress: ["PROJECT PROMETHEUS", "RESS-BIO · BIO-CEMENT"],
+      biolab: ["BIO-LABS", "MICROBIOTA & IN-SITU DNA"],
+      dqb: ["DQB QUANTUM AI", "VQE · QAOA · QMD · QRL"],
+      agora: ["ENERGY AGORA", "GOVERNANCE & TOKENIZATION"]
+    },
+    algoTips: {
+      VQE: "Variational Quantum Eigensolver: enzyme energy states",
+      QAOA: "Quantum Approximate Optimization: molecular configuration",
+      QMD: "Quantum Molecular Dynamics: protein evolution",
+      QRL: "Quantum Reinforcement Learning: metabolic adaptation"
+    },
+    dnaCatalog: {
+      photolysis: "Prometeo-Photolysis+",
+      vulcano: "Vulcano-C8-C18",
+      geobacter: "Geobacter-Redox+",
+      thermo: "Thermo-Resilience",
+      salinity: "Salinity-Adapt"
+    },
+    pipeStages: [
+      ["1. data_sources", "metabolic, quantum, VR/NFT"],
+      ["2. Preprocessing", "normalization, semantic, ethical tag"],
+      ["3. Model_selection", "Q-Neural Nets, Genetic, Affective"],
+      ["4. Training", "Real-time & Federated"],
+      ["5. Validation", "Multi-normative Ethical Audit"],
+      ["6. Deployment", "DQB + Logs + VR Mirror"]
+    ],
+    labels3D: {
+      reactor: "RESS-Bio · The Body", dqb: "DQB · The Mind (AI)", agoraL: "Agora VR / NFT",
+      agoraR: "Agora Governance", biolab: "Bio-Labs", dqbcenter: "DQB Quantum Center",
+      offices: "Consortium Offices", parking: "Eco-Tech Parking"
+    },
+    sopSteps: {
+      sop1: [["1. Bio-cement acoustic scan", "OK"], ["2. Prometeo/Vulcano inoculation", "OK"], ["3. Fluorescence/redox calibration", "OK"], ["4. Conductivity ≥ 10³ S/m", "1.2e4"]],
+      sop2: [["1. VQE/QAOA/QMD simulator", "ACTIVE"], ["2. Plasmonic sensor readout", "OK"], ["3. Terahertz + Electrophoresis", "ACTIVE"], ["4. Sustained efficiency ≥ 60%", ">60%"]],
+      sop3: [["1. Evolutionary DNA algorithm", "OK"], ["2. In-situ DNA biorobot", "ACTIVE"], ["3. Non-pathogenic phage transduction", "OK"], ["4. 72h genetic stability", "≥80%"]],
+      agora: [["1. Fuel liter NFT minting", "ACTIVE"], ["2. Affective territorial consensus", "OK"], ["3. Open VR Digital Twin mirror", "SYNC"], ["4. Evolution Game", "READY"]]
+    },
+    tour: [
+      { cam: 'campus', title: "1/6 · What is Project Prometheus?", body: "A self-evolving technological organism uniting synthetic biology, quantum AI, and community governance to replace fossil dependency and extractive megastructures.", in: "Sunlight, CO₂, H₂O, nutrients", out: "Prometheus Fuel (CH₄/C8-C18), O₂, Heat" },
+      { cam: 'reactor', title: "2/6 · RESS-Bio ('The Body')", body: "Living bio-cement matrix (Bacillus thuringiensis + graphene, 0.9 g/cm³, >2 GPa) hosting Prometheus Cyanobacteria (inverse photosynthesis) and Vulcano Archaea (inverted methanogenesis) linked by Geobacter nanowires.", in: "Solar photons + CO₂ + H⁺", out: "C8-C18 hydrocarbons (>60% eff.)" },
+      { cam: 'dqb', title: "3/6 · Quantum-Biological Directory DQB ('The Mind')", body: "Distributed algorithmic consciousness (local, remote Braket/Qiskit, and community nodes). Runs VQE, QAOA, QMD & QRL to fire terahertz gene-stimulation pulses and smart electrophoresis.", in: "Redox, pH, fluorescence sensors", out: "Terahertz pulses + Electrophoresis" },
+      { cam: 'nano', title: "4/6 · AI-Directed Evolution (SOP-03)", body: "The DQB designs DNA sequences via adaptive selection and symbiotic crossover, an integrated biorobot prints DNA in situ, and non-pathogenic phages perform selective transduction.", in: "DNA sequences + ethical audit", out: "+15% hydrocarbon yield" },
+      { cam: 'labs', title: "5/6 · Physical Infrastructure & Human Scale", body: "The campus integrates Bioengineering Labs (synthesis & microscopy), DQB Cognitive Center (GPU/quantum), Governance Offices, and Eco-Tech Parking with solar canopies and clean vehicles.", in: "Institutional ops + telemetry", out: "Traceability & territorial transfer" },
+      { cam: 'campus', title: "6/6 · Energy Agora Architecture", body: "Every liter of Prometheus Fuel mints a traceable NFT funding open science. Citizens explore the VR Digital Twin and design enzymes in the Evolution Game.", in: "Community votes & DNA designs", out: "Energy sovereignty & common good" }
+    ],
+    targets: {
+      reactor: { title: "RESS-Bio Biophysical Core (\"The Body\")", body: "Density 0.9 g/cm³, tensile strength >2 GPa, conductivity 10⁴ S/m. Hosts Prometheus Cyanobacteria (inverse photosynthesis) and Vulcano Archaea (inverted methanogenesis CH₄ / C8-C18)." },
+      dqb: { title: "Quantum-Biological Directory DQB (\"The Mind\")", body: "Distributed algorithmic consciousness with local, remote, and community nodes. Runs VQE, QAOA, QMD & QRL via terahertz pulses and smart electrophoresis." },
+      agora: { title: "Energy Agora Platforms", body: "Community governance arena, VR Digital Twin, and NFT tokenization per liter of Prometheus Fuel produced to fund open citizen science." },
+      biolab: { title: "Bioengineering Laboratories Building", body: "Clinical laboratories housing extremophile bioreactors, electron microscopy, in-situ DNA synthesis biorobots, and genetic quality control." },
+      dqbcenter: { title: "DQB Cognitive & Quantum Computing Center", body: "Physical facility for GPU accelerators, quantum processor links (Braket/Qiskit), and multi-normative ethical auditing of the AutoML pipeline." },
+      offices: { title: "Governance Offices & Prometheus Consortium", body: "Administrative headquarters for scientific diplomacy, algorithmic ethics committees, territorial transfer, and community governance." },
+      parking: { title: "Eco-Tech Parking & Mobility Hub", body: "Human-scale parking area with solar canopies, electric vehicles, and clean transport powered by Prometheus Fuel." }
+    }
+  },
+  zh: {
+    docTitle: "普罗米修斯计划 · RESS-Bio 与能源广场 3D",
+    appTitle: "普罗米修斯计划 · RESS-BIO 3D",
+    appSub: "量子-生物数字孪生与能源广场架构",
+    camCampus: "园区全景", camReactor: "RESS-Bio核心", camDQB: "DQB智能云", camLabs: "实验与办公", camNano: "纳米微观",
+    btnTour: "交互导览", btnVision: "愿景与架构", btnAgoraHub: "能源广场与进化", btnAutoML: "AutoML与风险",
+    secModes: "运行模式 (SOP)",
+    sop1Title: "SOP-01", sop2Title: "SOP-02", sop3Title: "SOP-03",
+    sop1Desc: "生物水泥激活", sop2Desc: "DQB实时调控", sop3Desc: "定向基因进化",
+    agoraBtn: "能源广场", agoraDesc: "通证化与VR",
+    secBio: "生物力学与模块化物理",
+    lblPorosity: "生物水泥孔隙率", lblElectro: "智能电泳电压",
+    btnRepair: "电磁自修复", btnTransduct: "DNA病毒转导",
+    secEnergy: "混合能源与集群AI",
+    lblSolar: "太阳辐照度 (光解)", lblCO2: "CO₂ / H⁺ 通量 (火山菌)", lblSwarm: "集群AI节点数 (DQB)",
+    secTerritory: "部署场景与高级着色器",
+    bioStd: "城市联盟 / 标准模式", bioPost: "战后 / 脆弱生态区",
+    bioAmazon: "亚马逊（酸性土壤适配）", bioArid: "干旱高盐碱区",
+    shPBR: "PBR生物", shXray: "量子透视", shThermal: "热力代谢",
+    lblLight: "电影级光照强度",
+    secTelemetry: "RESS-Bio 实时遥测",
+    kpiEff: "净能量效率", kpiFuel: "普罗米修斯燃料", kpiCond: "电导率", kpiCoherence: "DQB量子相干",
+    unitFuel: "升/天", unitO2: "公斤/天",
+    sensPH: "基质 pH", sensTemp: "温度", sensO2: "氧气产出",
+    secCurve: "代谢与产能实时曲线",
+    inspDefaultTitle: "RESS-Bio 生物物理核心（“躯体”）",
+    inspDefaultBody: "活体生物水泥基质（苏云金芽孢杆菌+石墨烯）、普罗米修斯蓝藻、火山古菌及地杆菌纳米线神经网络。点击任意3D建筑或模块查看详情。",
+    secLog: "负责任 AutoML 日志", btnAnomaly: "异常测试",
+    toggleControls: "控制面板", toggleTelemetry: "遥测面板",
+    btnPause: "暂停", btnResume: "继续", btnAutoOrbit: "自动环绕",
+    btnLabels: "3D标签", btnContrast: "无障碍对比", btnFocus3D: "纯净3D视角", btnReset: "重置初始状态", logReset: "3D 视觉状态与模拟参数已恢复至初始状态。",
+    hintNav: "左键拖拽: 旋转 · 滚轮: 缩放 · Shift+拖拽: 平移 · 点击3D: 检查",
+    tourPrev: "← 上一步", tourNext: "下一步 →",
+    tabVision: "愿景与系统架构", tabAgora: "能源广场、NFT与进化游戏",
+    tabAutoML: "AutoML流水线与风险", tabGlossary: "术语表与YAML模板",
+    logInit: "RESS-Bio 系统已初始化，生物电子连接度 >95%。",
+    logSOP1: "SOP-01 运行中：声学共振扫描与生物水泥基质校准。",
+    logSOP2: "SOP-02 运行中：DQB 量子模拟器发射太赫兹基因刺激脉冲。",
+    logSOP3: "SOP-03 运行中：监督式基因进化与原位 DNA 合成。",
+    logAgora: "能源广场运行中：普罗米修斯燃料 NFT 通证化与 VR 社区治理。",
+    logRepair: "已触发自修复电磁脉冲：芽孢杆菌正在封闭微裂纹。",
+    logTransduct: "定向病毒转导完成：非致病性噬菌体已整合新序列。",
+    logAlgo: "DQB 量子算法已切换至：",
+    logShader: "3D 着色器模式已切换至：",
+    logBiome: "区域部署场景已切换至：",
+    logAnomaly: "警报：模拟量子退相干 → 已激活社区节点冗余审计。",
+    signs3D: {
+      ress: ["普罗米修斯计划", "RESS-BIO · 活体生物水泥"],
+      biolab: ["生物工程实验室", "嗜极菌与原位DNA合成"],
+      dqb: ["DQB 量子智能中心", "VQE · QAOA · QMD · QRL"],
+      agora: ["能源广场 ÁGORA", "社区治理与NFT通证化"]
+    },
+    algoTips: {
+      VQE: "变分量子本征求解器：酶能量态计算",
+      QAOA: "量子近似优化算法：分子构型优化",
+      QMD: "量子分子动力学：蛋白质演化模拟",
+      QRL: "量子强化学习：代谢自适应调控"
+    },
+    dnaCatalog: {
+      photolysis: "普罗米修斯-光解+",
+      vulcano: "火山菌-C8-C18",
+      geobacter: "地杆菌-氧化还原+",
+      thermo: "耐高温韧性",
+      salinity: "耐盐碱适配"
+    },
+    pipeStages: [
+      ["1. 数据源", "代谢信号、量子模拟、VR/NFT"],
+      ["2. 预处理", "自适应归一化、语义编码、伦理标签"],
+      ["3. 模型选择", "量子神经网络、进化算法、情感反馈"],
+      ["4. 持续训练", "实时自适应与跨反应器联邦学习"],
+      ["5. 多维验证", "多规范伦理审计与社区共识"],
+      ["6. 开放部署", "DQB核心 + 可审计日志 + VR镜像"]
+    ],
+    labels3D: {
+      reactor: "RESS-Bio · 躯体", dqb: "DQB · 心智 (AI)", agoraL: "能源广场 VR/NFT",
+      agoraR: "社区治理平台", biolab: "生物工程实验室", dqbcenter: "DQB 量子计算中心",
+      offices: "联盟治理办公楼", parking: "生态科技停车场"
+    },
+    sopSteps: {
+      sop1: [["1. 生物水泥声学扫描", "OK"], ["2. 蓝藻/古菌定向接种", "OK"], ["3. 荧光与氧化还原校准", "OK"], ["4. 电导率 ≥ 10³ S/m", "1.2e4"]],
+      sop2: [["1. VQE/QAOA/QMD 模拟", "运行"], ["2. 等离子体共振传感", "OK"], ["3. 太赫兹脉冲+智能电泳", "运行"], ["4. 持续净效率 ≥ 60%", ">60%"]],
+      sop3: [["1. 进化算法设计DNA", "OK"], ["2. 生物机器人原位打印", "运行"], ["3. 非致病噬菌体转导", "OK"], ["4. 72小时基因稳定性", "≥80%"]],
+      agora: [["1. 每升燃料铸造NFT", "运行"], ["2. 情感共识社区投票", "OK"], ["3. VR数字孪生开放镜像", "同步"], ["4. 公民进化游戏", "就绪"]]
+    },
+    tour: [
+      { cam: 'campus', title: "1/6 · 什么是普罗米修斯计划？", body: "它是一个自进化技术生命体，融合合成生物学、量子AI与社区治理，旨在摆脱化石能源依赖与掠夺性基础设施。", in: "阳光、CO₂、水、营养基质", out: "普罗米修斯燃料、氧气、余热" },
+      { cam: 'reactor', title: "2/6 · RESS-Bio（“躯体”）", body: "由芽孢杆菌+石墨烯构成的活体生物水泥基质（0.9 g/cm³，>2 GPa），承载普罗米修斯蓝藻（逆向光合作用）与火山古菌（逆向产甲烷），通过地杆菌纳米线互联。", in: "太阳光子 + CO₂ + H⁺", out: "C8-C18 碳氢燃料 (>60% 效率)" },
+      { cam: 'dqb', title: "3/6 · 量子-生物目录 DQB（“心智”）", body: "分布式算法意识（本地、Braket/Qiskit远程及社区节点），运行 VQE、QAOA、QMD、QRL，发射太赫兹脉冲并驱动智能电泳。", in: "氧化还原、pH、荧光信号", out: "太赫兹基因刺激 + 电泳" },
+      { cam: 'nano', title: "4/6 · AI 定向进化 (SOP-03)", body: "DQB 通过自适应选择与共生杂交设计 DNA 序列，内置生物机器人原位合成，并由非致病性噬菌体精准转导。", in: "DNA 序列 + 伦理审查", out: "碳氢化合物产量提升 ≥15%" },
+      { cam: 'labs', title: "5/6 · 实体园区与人类尺度设施", body: "园区整合生物工程实验室、DQB 量子计算中心、联盟治理办公楼以及配备光伏遮阳棚与清洁车辆的停车场。", in: "机构运维 + 实时遥测", out: "全链路可追溯与区域转移" },
+      { cam: 'campus', title: "6/6 · 能源广场架构（Ágora）", body: "每升燃料生成可追溯 NFT 资助开放科学；公众可通过 VR 数字孪生审计并在“进化游戏”中设计酶。", in: "社区投票与公民基因设计", out: "能源主权与公共福祉" }
+    ],
+    targets: {
+      reactor: { title: "RESS-Bio 生物物理核心（“躯体”）", body: "密度 0.9 g/cm³，抗拉强度 >2 GPa，电导率 10⁴ S/m。承载普罗米修斯蓝藻（逆向光合作用）与火山古菌（逆向产甲烷合成 CH₄ / C8-C18）。" },
+      dqb: { title: "量子-生物目录 DQB（“心智”）", body: "分布式算法意识系统，集成局部、远程量子与社区节点。运行 VQE、QAOA、QMD 与 QRL，通过太赫兹脉冲与智能电泳调控代谢。" },
+      agora: { title: "能源广场（Ágora）交互平台", body: "社区治理空间、VR 数字孪生与燃料 NFT 通证化中心，每升燃料均可追溯并资助开放公民科学。" },
+      biolab: { title: "生物工程与合成实验室大楼", body: "临床级洁净实验室，配备嗜极菌生物反应器、电子显微镜、原位 DNA 打印生物机器人与基因质控系统。" },
+      dqbcenter: { title: "DQB 认知与量子计算中心", body: "部署 GPU 加速集群、量子处理器接口（Braket/Qiskit）及 AutoML 伦理审计系统。" },
+      offices: { title: "治理办公楼与普罗米修斯联盟", body: "科学外交、算法伦理委员会、区域技术转移与社区协作管理总部。" },
+      parking: { title: "生态科技停车场与低碳出行区", body: "人类尺度园区停车区，配备光伏遮阳棚、电动车辆及普罗米修斯清洁燃料载具。" }
+    }
+  }
+};
+
+// ============================================================================
+// 2. SIMULATION STATE
+// ============================================================================
+const state = {
+  lang: 'es',
+  sop: 'sop1',
+  algo: 'VQE',
+  shaderMode: 0,
+  biome: 'standard',
+  porosity: 45,
+  electro: 65,
+  solar: 820,
+  co2: 74,
+  swarmCount: 24,
+  light: 85,
+  paused: false,
+  autoOrbit: true,
+  showLabels: true,
+  repairPulse: 0,
+  transductPulse: 0,
+  selectedTarget: 'reactor',
+  time: 0,
+  effHistory: new Array(48).fill(64.2),
+  tourStep: -1,
+  modalTab: 'vision',
+  tokensMinted: 1420,
+  votes: [42, 31, 27],
+  dnaBlocks: ['photolysis', 'vulcano', 'geobacter'],
+  logs: [],
+  cam: {
+    theta: 0.68, phi: 0.48, dist: 38,
+    target: [0, 2.2, 0],
+    goalTheta: 0.68, goalPhi: 0.48, goalDist: 38,
+    goalTarget: [0, 2.2, 0]
+  }
+};
+
+function renderLogs() {
+  const list = document.getElementById('logList');
+  list.innerHTML = '';
+  const dict = I18N[state.lang];
+  for (const entry of state.logs) {
+    const div = document.createElement('div');
+    div.className = 'log-item ' + entry.cls;
+    let extra = entry.extra || '';
+    if (entry.extraFn) extra = entry.extraFn(dict);
+    div.textContent = `[${entry.ts}] ${(dict[entry.msgKey] || entry.msgKey)}${extra}`;
+    list.appendChild(div);
+  }
+}
+
+function addLog(msgKey, extra = '', cls = '', extraFn = null) {
+  const ts = new Date().toTimeString().slice(0, 8);
+  state.logs.unshift({ ts, msgKey, extra, cls, extraFn });
+  if (state.logs.length > 28) state.logs.pop();
+  renderLogs();
+}
+
+function setLang(lang) {
+  state.lang = lang;
+  document.documentElement.lang = lang;
+  const dict = I18N[lang];
+  document.title = dict.docTitle;
+  document.querySelectorAll('.lang-group button').forEach(b => b.classList.toggle('active', b.dataset.lang === lang));
+  document.querySelectorAll('[data-i18n]').forEach(el => {
+    const k = el.getAttribute('data-i18n');
+    if (dict[k]) el.textContent = dict[k];
+  });
+  document.querySelectorAll('[data-algo]').forEach(b => {
+    b.title = dict.algoTips[b.dataset.algo] || b.dataset.algo;
+  });
+  document.getElementById('btnPause').textContent = state.paused ? dict.btnResume : dict.btnPause;
+  updateSignTextures(lang);
+  updateInspector(state.selectedTarget);
+  renderSOPStepper();
+  renderLabelsDOM();
+  renderLogs();
+  updateTelemetry(0);
+  if (state.tourStep >= 0) renderTour();
+  if (document.getElementById('modalOverlay').classList.contains('open')) renderModalContent();
+}
+
+function renderSOPStepper() {
+  const box = document.getElementById('sopStepper');
+  const rows = I18N[state.lang].sopSteps[state.sop] || [];
+  box.innerHTML = rows.map(([a, b]) => `<div class="sop-step-row"><span>${a}</span><span class="ok">${b}</span></div>`).join('');
+}
+
+function setSOP(sop) {
+  state.sop = sop;
+  document.querySelectorAll('.sop-btn').forEach(b => b.classList.toggle('active', b.dataset.sop === sop));
+  const map = { sop1: 'logSOP1', sop2: 'logSOP2', sop3: 'logSOP3', agora: 'logAgora' };
+  addLog(map[sop], '', sop === 'sop3' ? 'evo' : 'ok');
+  renderSOPStepper();
+}
+
+function setQuantumAlgo(algo) {
+  state.algo = algo;
+  document.querySelectorAll('[data-algo]').forEach(b => b.classList.toggle('active', b.dataset.algo === algo));
+  addLog('logAlgo', algo, 'evo');
+}
+
+function setShaderMode(mode) {
+  state.shaderMode = mode;
+  document.querySelectorAll('[data-shader]').forEach(b => b.classList.toggle('active', Number(b.dataset.shader) === mode));
+  const keys = ['shPBR', 'shXray', 'shThermal'];
+  addLog('logShader', '', '', (d) => d[keys[mode]]);
+}
+
+function setBiome(b) {
+  state.biome = b;
+  const map = { standard: 'bioStd', postconflict: 'bioPost', amazon: 'bioAmazon', arid: 'bioArid' };
+  addLog('logBiome', '', 'ok', (d) => d[map[b]]);
+}
+
+function updateParam(key, val) {
+  val = Number(val);
+  if (key === 'porosity') { state.porosity = val; document.getElementById('valPorosity').textContent = val + '%'; }
+  if (key === 'electro') { state.electro = val; document.getElementById('valElectro').textContent = val + ' mV'; }
+  if (key === 'solar') { state.solar = val; document.getElementById('valSolar').textContent = val + ' W/m²'; }
+  if (key === 'co2') { state.co2 = val; document.getElementById('valCO2').textContent = val + '%'; }
+  if (key === 'swarm') { state.swarmCount = val; document.getElementById('valSwarm').textContent = val; }
+  if (key === 'light') { state.light = val; document.getElementById('valLight').textContent = val + '%'; }
+}
+
+function triggerAutoRepair() {
+  state.repairPulse = 1.0;
+  addLog('logRepair', '', 'ok');
+}
+
+function triggerViralTransduction() {
+  state.transductPulse = 1.0;
+  setSOP('sop3');
+  addLog('logTransduct', '', 'evo');
+}
+
+function triggerDecoherenceTest() {
+  state.repairPulse = 0.9;
+  addLog('logAnomaly', '', 'warn');
+}
+
+function togglePause() {
+  state.paused = !state.paused;
+  document.getElementById('btnPause').textContent = state.paused ? I18N[state.lang].btnResume : I18N[state.lang].btnPause;
+}
+
+function toggleOrbit() {
+  state.autoOrbit = !state.autoOrbit;
+  document.getElementById('btnOrbit').classList.toggle('active', state.autoOrbit);
+}
+
+function toggleLabels() {
+  state.showLabels = !state.showLabels;
+  document.getElementById('btnLabels').classList.toggle('active', state.showLabels);
+  document.getElementById('labelsLayer').style.display = state.showLabels ? 'block' : 'none';
+}
+
+function toggleContrast() {
+  document.body.classList.toggle('high-contrast');
+  document.getElementById('btnContrast').classList.toggle('active');
+}
+
+function toggleFocus3D() {
+  const l = document.getElementById('hudLeft');
+  const r = document.getElementById('hudRight');
+  const hide = !(l.classList.contains('collapsed') && r.classList.contains('collapsed'));
+  l.classList.toggle('collapsed', hide);
+  r.classList.toggle('collapsed', hide);
+  document.getElementById('btnFocus3D').classList.toggle('active', hide);
+}
+
+function toggleHUD(side) {
+  document.getElementById(side === 'left' ? 'hudLeft' : 'hudRight').classList.toggle('collapsed');
+}
+
+function resetPrototype() {
+  state.sop = 'sop1';
+  state.algo = 'VQE';
+  state.shaderMode = 0;
+  state.biome = 'standard';
+  state.porosity = 45;
+  state.electro = 65;
+  state.solar = 820;
+  state.co2 = 74;
+  state.swarmCount = 24;
+  state.light = 85;
+  state.paused = false;
+  state.autoOrbit = true;
+  state.showLabels = true;
+  state.repairPulse = 0;
+  state.transductPulse = 0;
+  state.effHistory = new Array(48).fill(64.2);
+
+  document.getElementById('slPorosity').value = 45;
+  document.getElementById('slElectro').value = 65;
+  document.getElementById('slSolar').value = 820;
+  document.getElementById('slCO2').value = 74;
+  document.getElementById('slSwarm').value = 24;
+  document.getElementById('slLight').value = 85;
+  updateParam('porosity', 45);
+  updateParam('electro', 65);
+  updateParam('solar', 820);
+  updateParam('co2', 74);
+  updateParam('swarm', 24);
+  updateParam('light', 85);
+
+  document.getElementById('selBiome').value = 'standard';
+  document.querySelectorAll('.sop-btn').forEach(b => b.classList.toggle('active', b.dataset.sop === 'sop1'));
+  document.querySelectorAll('[data-algo]').forEach(b => b.classList.toggle('active', b.dataset.algo === 'VQE'));
+  document.querySelectorAll('[data-shader]').forEach(b => b.classList.toggle('active', Number(b.dataset.shader) === 0));
+
+  document.getElementById('btnPause').textContent = I18N[state.lang].btnPause;
+  document.getElementById('btnOrbit').classList.add('active');
+  document.getElementById('btnLabels').classList.add('active');
+  document.getElementById('labelsLayer').style.display = 'block';
+  document.body.classList.remove('high-contrast');
+  document.getElementById('btnContrast').classList.remove('active');
+  document.getElementById('hudLeft').classList.remove('collapsed');
+  document.getElementById('hudRight').classList.remove('collapsed');
+  document.getElementById('btnFocus3D').classList.remove('active');
+
+  closeTour();
+  closeModal();
+  setCameraPreset('campus');
+  updateInspector('reactor');
+  renderSOPStepper();
+  drawSparkline();
+  addLog('logReset', '', 'ok');
+}
+
+function setCameraPreset(preset) {
+  document.querySelectorAll('.cam-group button').forEach(b => b.classList.toggle('active', b.dataset.cam === preset));
+  const c = state.cam;
+  if (preset === 'campus') { c.goalTheta = 0.68; c.goalPhi = 0.48; c.goalDist = 38; c.goalTarget = [0, 2.2, 0]; }
+  if (preset === 'reactor') { c.goalTheta = 0.45; c.goalPhi = 0.55; c.goalDist = 15.5; c.goalTarget = [0, 1.4, 0]; }
+  if (preset === 'dqb') { c.goalTheta = -0.5; c.goalPhi = 0.25; c.goalDist = 13.5; c.goalTarget = [0, 6.2, 0]; }
+  if (preset === 'labs') { c.goalTheta = 2.35; c.goalPhi = 0.40; c.goalDist = 26; c.goalTarget = [-9, 2.0, -7]; }
+  if (preset === 'nano') { c.goalTheta = 0.2; c.goalPhi = 0.72; c.goalDist = 8.5; c.goalTarget = [0, 1.0, 0]; }
+}
+
+function updateInspector(targetId) {
+  state.selectedTarget = targetId;
+  const t = I18N[state.lang].targets[targetId] || I18N[state.lang].targets.reactor;
+  document.getElementById('inspTitle').textContent = t.title;
+  document.getElementById('inspBody').textContent = t.body;
+}
+
+// ============================================================================
+// 2B. GUIDED TOUR & KNOWLEDGE/ECOSYSTEM MODAL
+// ============================================================================
+function startTour() {
+  state.tourStep = 0;
+  state.autoOrbit = false;
+  document.getElementById('btnOrbit').classList.remove('active');
+  document.getElementById('tourBanner').classList.add('open');
+  renderTour();
+}
+function closeTour() {
+  state.tourStep = -1;
+  document.getElementById('tourBanner').classList.remove('open');
+}
+function nextTour() {
+  const steps = I18N[state.lang].tour;
+  state.tourStep = (state.tourStep + 1) % steps.length;
+  renderTour();
+}
+function prevTour() {
+  const steps = I18N[state.lang].tour;
+  state.tourStep = (state.tourStep - 1 + steps.length) % steps.length;
+  renderTour();
+}
+function renderTour() {
+  const steps = I18N[state.lang].tour;
+  const s = steps[state.tourStep];
+  setCameraPreset(s.cam);
+  document.getElementById('tourTitle').textContent = s.title;
+  document.getElementById('tourBody').textContent = s.body;
+  const lblIn = state.lang === 'zh' ? '输入' : state.lang === 'en' ? 'Input' : 'Entrada';
+  const lblOut = state.lang === 'zh' ? '输出' : state.lang === 'en' ? 'Output' : 'Salida';
+  document.getElementById('tourMeta').innerHTML = `<div><strong style="color:var(--cyan)">${lblIn}:</strong> ${s.in}</div><div><strong style="color:var(--success)">${lblOut}:</strong> ${s.out}</div>`;
+  document.getElementById('tourStepLabel').textContent = `${state.tourStep + 1} / ${steps.length}`;
+}
+
+function openModal(tab) {
+  state.modalTab = tab;
+  document.getElementById('modalOverlay').classList.add('open');
+  switchModalTab(tab);
+}
+function closeModal() {
+  document.getElementById('modalOverlay').classList.remove('open');
+}
+function switchModalTab(tab) {
+  state.modalTab = tab;
+  document.querySelectorAll('.modal-tabs button').forEach(b => b.classList.toggle('active', b.dataset.tab === tab));
+  renderModalContent();
+}
+
+function mintNFT() {
+  state.tokensMinted += 1;
+  setSOP('agora');
+  renderModalContent();
+}
+function voteProposal(idx) {
+  state.votes[idx] += 1;
+  state.tokensMinted += 1;
+  setSOP('agora');
+  renderModalContent();
+}
+function toggleDNABlock(blockId) {
+  const i = state.dnaBlocks.indexOf(blockId);
+  if (i >= 0 && state.dnaBlocks.length > 1) state.dnaBlocks.splice(i, 1);
+  else if (i < 0) state.dnaBlocks.push(blockId);
+  renderModalContent();
+}
+function deployCitizenDNA() {
+  triggerViralTransduction();
+  renderModalContent();
+}
+
+function renderModalContent() {
+  const body = document.getElementById('modalBody');
+  const L = state.lang;
+  const dict = I18N[L];
+  if (state.modalTab === 'vision') {
+    body.innerHTML = L === 'zh' ? `
+      <div class="grid-3">
+        <div class="card-box"><h5>生物技术平面 (RESS-Bio)</h5><p>固态活体生物水泥基质（密度 0.9 g/cm³，抗拉 >2 GPa，电导率 10⁴ S/m，孔隙率 30-60%），融合蓝藻逆向光合与古菌逆向产甲烷。</p></div>
+        <div class="card-box"><h5>认知算法平面 (DQB)</h5><p>分布式量子-生物意识，通过本地、远程(Braket/Qiskit)和社区节点运行 VQE/QAOA/QMD/QRL，将传感器数据转化为太赫兹与电泳刺激。</p></div>
+        <div class="card-box"><h5>人类社区平面 (Ágora)</h5><p>每升燃料铸造可追溯 NFT，通过 VR 数字孪生和进化游戏实现公民共创、情感共识治理与科学外交。</p></div>
+      </div>
+      <div class="card-box" style="margin-top:12px;">
+        <h5>五大前沿科学融合与三大核心原则</h5>
+        <p><strong>融合领域：</strong>先进合成生物学 · 催化纳米技术 · 细菌生物电子学 · 应用量子模拟 · 进化人工智能。<br>
+        <strong>核心原则：</strong>共生（技术承载生命）· 进化（每周期定向优化）· 治理（能源作为全球公共产品）。</p>
+      </div>` : L === 'en' ? `
+      <div class="grid-3">
+        <div class="card-box"><h5>Bio-Technological Plane (RESS-Bio)</h5><p>Living solid-state bio-cement matrix (0.9 g/cm³, >2 GPa, 10⁴ S/m, 30–60% porosity) uniting inverse photosynthesis (Prometeo) and inverted methanogenesis (Vulcano).</p></div>
+        <div class="card-box"><h5>Cognitive-Algorithmic Plane (DQB)</h5><p>Distributed quantum-biological consciousness across local, remote (Braket/Qiskit), and community nodes running VQE/QAOA/QMD/QRL via terahertz pulses and electrophoresis.</p></div>
+        <div class="card-box"><h5>Human-Community Plane (Agora)</h5><p>Each liter of Prometheus Fuel mints a traceable NFT funding open science, paired with a VR Digital Twin and the citizen Evolution Game.</p></div>
+      </div>
+      <div class="card-box" style="margin-top:12px;">
+        <h5>5 Frontier Domains &amp; 3 Founding Principles</h5>
+        <p><strong>Convergence:</strong> Synthetic Biology · Catalytic Nanotechnology · Bacterial Bioelectronics · Applied Quantum Simulation · Evolutionary AI.<br>
+        <strong>Principles:</strong> Symbiosis (infrastructure hosts life) · Evolution (continuous mutation cycles) · Governance (energy as a global commons).</p>
+      </div>` : `
+      <div class="grid-3">
+        <div class="card-box"><h5>Plano Bio-Tecnológico (RESS-Bio)</h5><p>Matriz viva de bio-cemento (0.9 g/cm³, >2 GPa, 10⁴ S/m, porosidad 30–60%) que integra fotosíntesis inversa (Cepa Prometeo) y metanogénesis invertida (Cepa Vulcano).</p></div>
+        <div class="card-box"><h5>Plano Cognitivo-Algorítmico (DQB)</h5><p>Conciencia distribuida (nodos local, remoto Braket/Qiskit y comunitario) que ejecuta VQE/QAOA/QMD/QRL mediante pulsos de terahertz y electroforesis inteligente.</p></div>
+        <div class="card-box"><h5>Plano Humano-Comunitario (Ágora)</h5><p>Cada litro de Prometeo Fuel genera un NFT trazable que financia ciencia abierta, junto al Gemelo Digital VR y el Juego de la Evolución.</p></div>
+      </div>
+      <div class="card-box" style="margin-top:12px;">
+        <h5>Convergencia de 5 Dominios Científicos y 3 Principios</h5>
+        <p><strong>Dominios:</strong> Biología sintética avanzada · Nanotecnología catalítica · Bioelectrónica bacteriana · Simulación cuántica aplicada · IA evolutiva.<br>
+        <strong>Principios:</strong> Simbiosis (hospedar vida) · Evolución (mutación continua auditable) · Gobernanza (energía como bien común global).</p></div>`;
+  } else if (state.modalTab === 'agora') {
+    const blockIds = ['photolysis', 'vulcano', 'geobacter', 'thermo', 'salinity'];
+    const props = L === 'zh'
+      ? ['提升 C8-C18 合成柴油产量', '资助脆弱生态区土壤修复', '扩展社区 VR 节点算力']
+      : L === 'en'
+      ? ['Boost C8-C18 Synthetic Diesel', 'Fund Soil Rehabilitation', 'Expand Community VR Nodes']
+      : ['Aumentar Diésel Sintético C8-C18', 'Financiar Rehabilitación de Suelos', 'Ampliar Nodos VR Comunitarios'];
+    const activeNames = state.dnaBlocks.map(id => dict.dnaCatalog[id] || id);
+    body.innerHTML = `
+      <div class="grid-2">
+        <div class="card-box">
+          <h5>${L==='zh'?'能源 NFT 通证化与情感共识':L==='en'?'Fuel NFT Tokenization & Affective Consensus':'Tokenización NFT & Consenso Afectivo'}</h5>
+          <p>${L==='zh'?'已铸造燃料通证':L==='en'?'Minted Fuel NFTs':'NFTs de Prometeo Fuel acuñados'}: <strong style="color:var(--success)">${state.tokensMinted} NFT</strong></p>
+          <button class="btn-success" style="margin:8px 0;" onclick="mintNFT()">${L==='zh'?'+ 铸造 1L 燃料 NFT':L==='en'?'+ Mint 1L Fuel NFT':'+ Acuñar 1L Prometeo Fuel NFT'}</button>
+          <div style="display:flex; flex-direction:column; gap:6px; margin-top:6px;">
+            ${props.map((p,i)=>`<div style="display:flex; justify-content:space-between; align-items:center; background:rgba(15,23,42,0.7); padding:6px 8px; border-radius:6px;">
+              <span>${p}</span>
+              <button onclick="voteProposal(${i})">${state.votes[i]} ✓</button>
+            </div>`).join('')}
+          </div>
+        </div>
+        <div class="card-box">
+          <h5>${L==='zh'?'进化游戏：基因模块编辑器':L==='en'?'Evolution Game: Visual Genetic Editor':'Juego de la Evolución: Editor Genético'}</h5>
+          <p>${L==='zh'?'选择功能基因模块并部署到 3D 反应器：':L==='en'?'Select functional genetic blocks and deploy to the 3D reactor:':'Combina bloques genéticos y despliégalos en el reactor 3D:'}</p>
+          <div class="dna-blocks">
+            ${blockIds.map(id => `<button class="${state.dnaBlocks.includes(id)?'active':''}" onclick="toggleDNABlock('${id}')">${dict.dnaCatalog[id]}</button>`).join('')}
+          </div>
+          <p style="margin:6px 0; color:#C4B5FD;">${L==='zh'?'当前序列':L==='en'?'Active Sequence':'Secuencia Activa'}: ${activeNames.join(' → ')}</p>
+          <button class="btn-accent" onclick="deployCitizenDNA()">${L==='zh'?'DQB量子验证并转导至3D反应器':L==='en'?'Quantum-Validate & Deploy to 3D Reactor':'Validar en DQB y Desplegar en Reactor 3D'}</button>
+        </div>
+      </div>`;
+  } else if (state.modalTab === 'automl') {
+    body.innerHTML = `
+      <div class="card-box">
+        <h5>AutoML_Prometeo_Pipeline (${L==='zh'?'6阶段负责任流水线':L==='en'?'6-Stage Responsible Pipeline':'6 Etapas Auditables'})</h5>
+        <div class="pipe-flow">
+          ${dict.pipeStages.map(([t, d]) => `<div class="pipe-node"><strong>${t}</strong>${d}</div>`).join('')}
+        </div>
+      </div>
+      <div class="grid-2" style="margin-top:10px;">
+        <div class="card-box">
+          <h5>${L==='zh'?'风险监测与缓解矩阵':L==='en'?'Risk & Frontier Mitigation Matrix':'Matriz de Riesgos y Mitigación'}</h5>
+          <p>• <strong>${L==='zh'?'量子退相干':L==='en'?'Quantum Decoherence':'Decoherencia Cuántica'}:</strong> ${L==='zh'?'算法冗余 + 社区并行审计':'Redundancia algorítmica + nodos comunitarios'}<br>
+          • <strong>${L==='zh'?'涌现偏见':L==='en'?'Emergent Bias':'Sesgos Emergentes'}:</strong> ${L==='zh'?'强制伦理标签 + 共生公平算法':'Etiquetado ético + equidad simbiótica'}<br>
+          • <strong>${L==='zh'?'分布式治理风险':L==='en'?'Token Concentration':'Concentración Simbólica'}:</strong> ${L==='zh'?'区域影响加权投票':'Voto ponderado por impacto territorial'}</p>
+        </div>
+        <div class="card-box">
+          <h5>${L==='zh'?'国家基础设施制度化路线':L==='en'?'Institutionalization Protocol':'Protocolo de Institucionalización'}</h5>
+          <p>1. ${L==='zh'?'实验试点阶段':L==='en'?'Experimental Pilot':'Fase Piloto Experimental'} → 2. ${L==='zh'?'跨机构验证':L==='en'?'Inter-institutional Validation':'Validación Interinstitucional'} → 3. ${L==='zh'?'国家能源规划采纳':L==='en'?'National Adoption':'Adopción Nacional'} → 4. ${L==='zh'?'全球共生联盟':L==='en'?'Global Symbiotic Consortia':'Internacionalización Simbiótica'}</p>
+        </div>
+      </div>`;
+  } else {
+    const bioName = document.getElementById('selBiome').options[document.getElementById('selBiome').selectedIndex].text;
+    const yaml = L === 'zh' ? `RESS-Bio_技术档案:
+  作者: "Dr. Julio César Oporta Barrera"
+  部署场景: "${bioName}"
+  微生物群落:
+    蓝藻: "普罗米修斯菌株（逆向光合作用）"
+    古菌: "火山菌株（逆向产甲烷）"
+  结构基质: "生物水泥（孔隙率 ${state.porosity}%，电导率 ${document.getElementById('kpiCond').textContent}）"
+  量子算法: "${state.algo}"
+  能源产出: "${document.getElementById('kpiFuel').textContent} (${document.getElementById('kpiEff').textContent})"
+  治理模型: "能源广场 Ágora (${state.tokensMinted} NFT)"` : L === 'en' ? `RESS-Bio_Technical_Sheet:
+  author: "Dr. Julio César Oporta Barrera"
+  scenario: "${bioName}"
+  microbiota_profile:
+    cyanobacteria: "Prometheus Strain (Inverse Photosynthesis)"
+    archaea: "Vulcano Strain (Inverted Methanogenesis)"
+  structural_matrix: "Bio-Cement (Porosity ${state.porosity}%, Conductivity ${document.getElementById('kpiCond').textContent})"
+  quantum_algorithm: "${state.algo}"
+  energy_output: "${document.getElementById('kpiFuel').textContent} (${document.getElementById('kpiEff').textContent})"
+  governance_model: "Energy Agora (${state.tokensMinted} NFTs)"` : `RESS-Bio_Technical_Sheet:
+  autor: "Dr. Julio César Oporta Barrera"
+  escenario: "${bioName}"
+  microbiota_profile:
+    cianobacterias: "Cepa Prometeo (Fotosíntesis Inversa)"
+    arqueas: "Cepa Vulcano (Metanogénesis Invertida)"
+  matriz_estructural: "Bio-Cemento (Porosidad ${state.porosity}%, Conductividad ${document.getElementById('kpiCond').textContent})"
+  algoritmo_cuantico: "${state.algo}"
+  produccion_energetica: "${document.getElementById('kpiFuel').textContent} (${document.getElementById('kpiEff').textContent})"
+  modelo_gobernanza: "Ágora Energética (${state.tokensMinted} NFTs)"`;
+    body.innerHTML = `
+      <div class="grid-2">
+        <div class="card-box">
+          <h5>${L==='zh'?'技术-哲学核心术语表 (10.1)':L==='en'?'Technical-Philosophical Glossary (10.1)':'Glosario Técnico-Filosófico (10.1)'}</h5>
+          <p><strong>RESS-Bio:</strong> ${L==='zh'?'活体固态生物反应器':L==='en'?'Biological Solid-State Reactor':'Reactor de Estado Sólido Biológico'}.<br>
+          <strong>DQB:</strong> ${L==='zh'?'量子-生物目录算法意识':L==='en'?'Quantum-Biological Directory':'Directorio Cuántico-Biológico'}.<br>
+          <strong>${L==='zh'?'逆向光合作用':L==='en'?'Inverse Photosynthesis':'Fotosíntesis Inversa'}:</strong> ${L==='zh'?'蓝藻裂解水分子释放电子':L==='en'?'Cyanobacteria split water to release electrons':'Rompimiento de agua para liberar electrones'}.<br>
+          <strong>${L==='zh'?'逆向产甲烷':L==='en'?'Inverted Methanogenesis':'Metanogénesis Invertida'}:</strong> CO₂ + H⁺ → CH₄ / C8–C18.<br>
+          <strong>${L==='zh'?'细菌纳米线':L==='en'?'Geobacter Nanowires':'Nanocables Geobacter'}:</strong> ${L==='zh'?'电子传输与代谢编码网络':L==='en'?'Electron transport & adaptive signaling':'Transporte de e⁻ y señalización adaptativa'}.</p>
+        </div>
+        <div class="card-box">
+          <h5>${L==='zh'?'机构文档 YAML 实时导出 (10.3)':L==='en'?'Live Institutional YAML Template (10.3)':'Plantilla Institucional YAML en Vivo (10.3)'}</h5>
+          <pre class="yaml-box">${yaml}</pre>
+        </div>
+      </div>`;
+  }
+}
+
+// ============================================================================
+// 3. CUSTOM MATRIX & VECTOR MATH (ZERO-DEPENDENCY)
+// ============================================================================
+const M4 = {
+  perspective: (fovy, aspect, near, far) => {
+    const f = 1.0 / Math.tan(fovy / 2), nf = 1 / (near - far);
+    return new Float32Array([f/aspect,0,0,0, 0,f,0,0, 0,0,(far+near)*nf,-1, 0,0,(2*far*near)*nf,0]);
+  },
+  lookAt: (eye, center, up) => {
+    let zx = eye[0]-center[0], zy = eye[1]-center[1], zz = eye[2]-center[2];
+    let len = Math.hypot(zx, zy, zz) || 1; zx/=len; zy/=len; zz/=len;
+    let xx = up[1]*zz - up[2]*zy, xy = up[2]*zx - up[0]*zz, xz = up[0]*zy - up[1]*zx;
+    len = Math.hypot(xx, xy, xz) || 1; xx/=len; xy/=len; xz/=len;
+    let yx = zy*xz - zz*xy, yy = zz*xx - zx*xz, yz = zx*xy - zy*xx;
+    return new Float32Array([
+      xx, yx, zx, 0, xy, yy, zy, 0, xz, yz, zz, 0,
+      -(xx*eye[0]+xy*eye[1]+xz*eye[2]), -(yx*eye[0]+yy*eye[1]+yz*eye[2]), -(zx*eye[0]+zy*eye[1]+zz*eye[2]), 1
+    ]);
+  },
+  mul: (a, b) => {
+    const out = new Float32Array(16);
+    for (let i = 0; i < 4; i++) for (let j = 0; j < 4; j++)
+      out[j*4+i] = a[i]*b[j*4] + a[i+4]*b[j*4+1] + a[i+8]*b[j*4+2] + a[i+12]*b[j*4+3];
+    return out;
+  },
+  trs: (pos, rotY, scale) => {
+    const c = Math.cos(rotY), s = Math.sin(rotY);
+    return new Float32Array([c*scale[0],0,-s*scale[0],0, 0,scale[1],0,0, s*scale[2],0,c*scale[2],0, pos[0],pos[1],pos[2],1]);
+  }
+};
+
+// ============================================================================
+// 4. WEBGL ENGINE & ADVANCED GLSL SHADERS
+// ============================================================================
+const canvas = document.getElementById('glcanvas');
+const gl = canvas.getContext('webgl', { antialias: true, alpha: false });
+
+const VS_MAIN = `
+  attribute vec3 aPos; attribute vec3 aNorm; attribute vec2 aUV;
+  uniform mat4 uProj, uView, uModel;
+  varying vec3 vWorldPos, vNorm; varying vec2 vUV;
+  void main() {
+    vec4 wp = uModel * vec4(aPos, 1.0);
+    vWorldPos = wp.xyz; vNorm = mat3(uModel) * aNorm; vUV = aUV;
+    gl_Position = uProj * uView * wp;
+  }
+`;
+
+const FS_MAIN = `
+  precision highp float;
+  varying vec3 vWorldPos, vNorm; varying vec2 vUV;
+  uniform vec3 uCamPos, uBaseColor, uEmissive, uBiomeTint;
+  uniform float uMetallic, uRoughness, uAlpha, uTime, uLightScale, uPulse;
+  uniform int uShaderMode, uIsGround, uHasTex;
+  uniform sampler2D uTex;
+
+  void main() {
+    vec3 N = normalize(vNorm);
+    vec3 V = normalize(uCamPos - vWorldPos);
+    vec3 base = uBaseColor;
+    if (uHasTex == 1) { vec4 tex = texture2D(uTex, vUV); base = mix(base, tex.rgb, tex.a); }
+
+    if (uIsGround == 1) {
+      base = mix(base, uBiomeTint, 0.35);
+      float gx = abs(fract(vWorldPos.x * 0.25 - 0.5) - 0.5) / 0.025;
+      float gz = abs(fract(vWorldPos.z * 0.25 - 0.5) - 0.5) / 0.025;
+      float line = 1.0 - min(min(gx, gz), 1.0);
+      float dist = length(vWorldPos.xz);
+      float ring = smoothstep(0.15, 0.0, abs(fract(dist * 0.08 - uTime * 0.08) - 0.5) - 0.47);
+      base = mix(base, vec3(0.08, 0.22, 0.34), line * 0.45);
+      base += vec3(0.02, 0.45, 0.65) * ring * 0.25 * uLightScale;
+    }
+
+    vec3 L1 = normalize(vec3(18.0, 28.0, 20.0));
+    vec3 L2 = normalize(vec3(-20.0, 14.0, -16.0));
+    vec3 L3 = normalize(vec3(0.0, 6.5, 0.0) - vWorldPos);
+    float dCore = length(vec3(0.0, 6.5, 0.0) - vWorldPos);
+    float atten = 1.0 / (1.0 + 0.015 * dCore * dCore);
+
+    float diff1 = max(dot(N, L1), 0.0), diff2 = max(dot(N, L2), 0.0), diff3 = max(dot(N, L3), 0.0) * atten;
+    float spec = pow(max(dot(N, normalize(L1 + V)), 0.0), mix(12.0, 96.0, 1.0 - uRoughness)) * mix(0.25, 1.1, uMetallic);
+    float fresnel = pow(1.0 - max(dot(N, V), 0.0), 3.0);
+
+    vec3 col = base * (0.28 + 0.72 * diff1) * vec3(0.95, 0.98, 1.0) * uLightScale;
+    col += base * diff2 * vec3(0.25, 0.48, 0.85) * 0.55 * uLightScale;
+    col += base * diff3 * vec3(0.31, 0.76, 0.97) * 1.4 * uLightScale;
+    col += vec3(0.85, 0.95, 1.0) * spec * uLightScale;
+    col += vec3(0.31, 0.76, 0.97) * fresnel * (0.22 + uMetallic * 0.35);
+    col += uEmissive * (0.85 + 0.25 * sin(uTime * 2.5));
+
+    if (uPulse > 0.01) {
+      float wave = smoothstep(0.8, 0.0, abs(length(vWorldPos.xz) - (1.0 - uPulse) * 18.0));
+      col += vec3(0.06, 0.72, 0.51) * wave * uPulse * 1.5;
+    }
+    if (uShaderMode == 1) {
+      float scan = 0.5 + 0.5 * sin(vWorldPos.y * 8.0 - uTime * 4.0);
+      vec3 holo = mix(vec3(0.04, 0.15, 0.35), vec3(0.31, 0.76, 0.97), fresnel);
+      col = mix(col * 0.25, holo + vec3(0.54, 0.36, 0.96) * scan * 0.35, 0.78);
+    } else if (uShaderMode == 2) {
+      float heat = clamp(0.65 - length(vWorldPos.xz) * 0.03 + 0.25 * sin(vWorldPos.y + uTime), 0.0, 1.0);
+      vec3 th = heat < 0.5 ? mix(vec3(0.06,0.15,0.45), vec3(0.06,0.72,0.51), heat*2.0) : mix(vec3(0.06,0.72,0.51), vec3(0.98,0.45,0.12), (heat-0.5)*2.0);
+      col = mix(th * (0.4 + 0.6 * diff1), col, 0.18);
+    }
+    float fog = clamp((length(uCamPos - vWorldPos) - 36.0) / 58.0, 0.0, 1.0);
+    gl_FragColor = vec4(mix(col, vec3(0.059, 0.090, 0.165), fog), uAlpha);
+  }
+`;
+
+const VS_PARTICLE = `
+  attribute vec3 aPos, aCol; attribute float aSize;
+  uniform mat4 uProj, uView; varying vec3 vCol;
+  void main() {
+    vCol = aCol; vec4 mv = uView * vec4(aPos, 1.0);
+    gl_Position = uProj * mv; gl_PointSize = aSize * (260.0 / max(-mv.z, 1.0));
+  }
+`;
+const FS_PARTICLE = `
+  precision mediump float; varying vec3 vCol;
+  void main() {
+    float d = length(gl_PointCoord - vec2(0.5));
+    if (d > 0.5) discard;
+    gl_FragColor = vec4(vCol, smoothstep(0.5, 0.05, d) * 0.9);
+  }
+`;
+
+const VS_LINE = `
+  attribute vec3 aPos, aCol; uniform mat4 uProj, uView; varying vec3 vCol;
+  void main() { vCol = aCol; gl_Position = uProj * uView * vec4(aPos, 1.0); }
+`;
+const FS_LINE = `precision mediump float; varying vec3 vCol; void main() { gl_FragColor = vec4(vCol, 0.55); }`;
+
+function compileShader(t, s) { const sh = gl.createShader(t); gl.shaderSource(sh, s); gl.compileShader(sh); return sh; }
+function createProgram(vs, fs) {
+  const p = gl.createProgram();
+  gl.attachShader(p, compileShader(gl.VERTEX_SHADER, vs));
+  gl.attachShader(p, compileShader(gl.FRAGMENT_SHADER, fs));
+  gl.linkProgram(p); return p;
+}
+
+const progMain = createProgram(VS_MAIN, FS_MAIN);
+const progPart = createProgram(VS_PARTICLE, FS_PARTICLE);
+const progLine = createProgram(VS_LINE, FS_LINE);
+
+// ============================================================================
+// 5. PROCEDURAL 3D MESHES & DYNAMIC MULTILINGUAL SIGN TEXTURES
+// ============================================================================
+function buildMesh(p, n, uv, idx) {
+  const mk = (t, d) => { const b = gl.createBuffer(); gl.bindBuffer(t, b); gl.bufferData(t, d, gl.STATIC_DRAW); return b; };
+  return { vb: mk(gl.ARRAY_BUFFER, new Float32Array(p)), nb: mk(gl.ARRAY_BUFFER, new Float32Array(n)), tb: mk(gl.ARRAY_BUFFER, new Float32Array(uv)), ib: mk(gl.ELEMENT_ARRAY_BUFFER, new Uint16Array(idx)), count: idx.length };
+}
+function createBoxMesh() {
+  const p = [-0.5,-0.5,0.5, 0.5,-0.5,0.5, 0.5,0.5,0.5, -0.5,0.5,0.5, 0.5,-0.5,-0.5, -0.5,-0.5,-0.5, -0.5,0.5,-0.5, 0.5,0.5,-0.5, -0.5,0.5,0.5, 0.5,0.5,0.5, 0.5,0.5,-0.5, -0.5,0.5,-0.5, -0.5,-0.5,-0.5, 0.5,-0.5,-0.5, 0.5,-0.5,0.5, -0.5,-0.5,0.5, 0.5,-0.5,0.5, 0.5,-0.5,-0.5, 0.5,0.5,-0.5, 0.5,0.5,0.5, -0.5,-0.5,-0.5, -0.5,-0.5,0.5, -0.5,0.5,0.5, -0.5,0.5,-0.5];
+  const n = [0,0,1,0,0,1,0,0,1,0,0,1, 0,0,-1,0,0,-1,0,0,-1,0,0,-1, 0,1,0,0,1,0,0,1,0,0,1,0, 0,-1,0,0,-1,0,0,-1,0,0,-1,0, 1,0,0,1,0,0,1,0,0,1,0,0, -1,0,0,-1,0,0,-1,0,0,-1,0,0];
+  const uv = [], idx = [];
+  for (let i = 0; i < 6; i++) { uv.push(0,0,1,0,1,1,0,1); const o=i*4; idx.push(o,o+1,o+2,o,o+2,o+3); }
+  return buildMesh(p, n, uv, idx);
+}
+function createCylinderMesh(segs = 32) {
+  const p = [], n = [], uv = [], idx = [];
+  for (let i = 0; i <= segs; i++) {
+    const a = (i/segs)*Math.PI*2, x = Math.cos(a), z = Math.sin(a);
+    p.push(x*0.5,-0.5,z*0.5, x*0.5,0.5,z*0.5); n.push(x,0,z, x,0,z); uv.push(i/segs,0, i/segs,1);
+  }
+  for (let i = 0; i < segs; i++) { const o=i*2; idx.push(o,o+1,o+3, o,o+3,o+2); }
+  const tc = p.length/3; p.push(0,0.5,0); n.push(0,1,0); uv.push(0.5,0.5);
+  for (let i = 0; i <= segs; i++) { const a=(i/segs)*Math.PI*2; p.push(Math.cos(a)*0.5,0.5,Math.sin(a)*0.5); n.push(0,1,0); uv.push(0.5+Math.cos(a)*0.5,0.5+Math.sin(a)*0.5); }
+  for (let i = 0; i < segs; i++) idx.push(tc, tc+1+i, tc+2+i);
+  const bc = p.length/3; p.push(0,-0.5,0); n.push(0,-1,0); uv.push(0.5,0.5);
+  for (let i = 0; i <= segs; i++) { const a=(i/segs)*Math.PI*2; p.push(Math.cos(a)*0.5,-0.5,Math.sin(a)*0.5); n.push(0,-1,0); uv.push(0.5+Math.cos(a)*0.5,0.5+Math.sin(a)*0.5); }
+  for (let i = 0; i < segs; i++) idx.push(bc, bc+2+i, bc+1+i);
+  return buildMesh(p, n, uv, idx);
+}
+function createSphereMesh(lat = 14, lon = 20) {
+  const p = [], n = [], uv = [], idx = [];
+  for (let y = 0; y <= lat; y++) for (let x = 0; x <= lon; x++) {
+    const u=x/lon, v=y/lat, th=u*Math.PI*2, phi=v*Math.PI;
+    const sx=Math.cos(th)*Math.sin(phi), sy=Math.cos(phi), sz=Math.sin(th)*Math.sin(phi);
+    p.push(sx*0.5,sy*0.5,sz*0.5); n.push(sx,sy,sz); uv.push(u,v);
+  }
+  for (let y = 0; y < lat; y++) for (let x = 0; x < lon; x++) {
+    const a=y*(lon+1)+x, b=a+lon+1; idx.push(a,b,a+1, b,b+1,a+1);
+  }
+  return buildMesh(p, n, uv, idx);
+}
+function createTorusMesh(R = 0.5, r = 0.045, segs = 36, sides = 10) {
+  const p = [], n = [], uv = [], idx = [];
+  for (let i = 0; i <= segs; i++) {
+    const u=(i/segs)*Math.PI*2, cu=Math.cos(u), su=Math.sin(u);
+    for (let j = 0; j <= sides; j++) {
+      const v=(j/sides)*Math.PI*2, cv=Math.cos(v), sv=Math.sin(v);
+      p.push((R+r*cv)*cu, r*sv, (R+r*cv)*su); n.push(cv*cu, sv, cv*su); uv.push(i/segs, j/sides);
+    }
+  }
+  for (let i = 0; i < segs; i++) for (let j = 0; j < sides; j++) {
+    const a=i*(sides+1)+j, b=a+sides+1; idx.push(a,b,a+1, b,b+1,a+1);
+  }
+  return buildMesh(p, n, uv, idx);
+}
+
+function drawSignToTexture(tex, text, subtext = '', bg = '#1E293B', fg = '#4FC3F7') {
+  const c = document.createElement('canvas'); c.width = 512; c.height = 128;
+  const ctx = c.getContext('2d');
+  ctx.fillStyle = bg; ctx.fillRect(0,0,512,128);
+  ctx.strokeStyle = fg; ctx.lineWidth = 5; ctx.strokeRect(4,4,504,120);
+  ctx.fillStyle = bg === '#F8FAFC' ? '#0F172A' : '#F8FAFC';
+  ctx.font = 'bold 34px system-ui, "Microsoft YaHei", sans-serif'; ctx.textAlign = 'center';
+  ctx.fillText(text, 256, subtext ? 58 : 74);
+  if (subtext) { ctx.fillStyle = fg; ctx.font = '600 20px system-ui, "Microsoft YaHei", sans-serif'; ctx.fillText(subtext, 256, 98); }
+  gl.bindTexture(gl.TEXTURE_2D, tex);
+  gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGBA, gl.RGBA, gl.UNSIGNED_BYTE, c);
+  gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MIN_FILTER, gl.LINEAR);
+  gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MAG_FILTER, gl.LINEAR);
+  gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_WRAP_S, gl.CLAMP_TO_EDGE);
+  gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_WRAP_T, gl.CLAMP_TO_EDGE);
+  return tex;
+}
+
+const MESH = { box: createBoxMesh(), cyl: createCylinderMesh(36), sph: createSphereMesh(14,20), torus: createTorusMesh(0.5,0.045,40,10) };
+const TEX = {
+  ress: gl.createTexture(),
+  biolab: gl.createTexture(),
+  dqb: gl.createTexture(),
+  agora: gl.createTexture()
+};
+
+function updateSignTextures(lang) {
+  const s = I18N[lang].signs3D;
+  drawSignToTexture(TEX.ress, s.ress[0], s.ress[1], '#1E293B', '#4FC3F7');
+  drawSignToTexture(TEX.biolab, s.biolab[0], s.biolab[1], '#F8FAFC', '#2563EB');
+  drawSignToTexture(TEX.dqb, s.dqb[0], s.dqb[1], '#1E293B', '#8B5CF6');
+  drawSignToTexture(TEX.agora, s.agora[0], s.agora[1], '#1E293B', '#10B981');
+}
+
+// ============================================================================
+// 6. SCENE GRAPH & 3D PROJECTED LABELS
+// ============================================================================
+const hitTargets = [];
+function buildSceneObjects() {
+  const objs = [];
+  const add = (o) => { objs.push(o); if (o.targetId) hitTargets.push(o); };
+
+  add({ mesh: MESH.cyl, pos: [0,-0.25,0], rot: 0, scale: [95,0.5,95], col: [0.11,0.14,0.20], met: 0.35, rough: 0.7, ground: 1 });
+  add({ mesh: MESH.cyl, pos: [0,0.55,0], rot: 0, scale: [11.2,1.1,11.2], col: [0.22,0.26,0.32], met: 0.65, rough: 0.45, targetId: 'reactor' });
+  add({ mesh: MESH.torus, pos: [0,1.12,0], rot: 0, scale: [11.3,1.0,11.3], col: [0.58,0.64,0.72], em: [0.05,0.35,0.55], met: 0.85, rough: 0.25, targetId: 'reactor' });
+  add({ mesh: MESH.cyl, pos: [0,1.13,0], rot: 0, scale: [9.8,0.08,9.8], col: [0.16,0.20,0.26], met: 0.4, rough: 0.6, targetId: 'reactor' });
+
+  for (let i = 0; i < 14; i++) {
+    const a = (i/14)*Math.PI*2, r = 2.2 + (i%3)*1.15, x = Math.cos(a)*r, z = Math.sin(a)*r, isP = i%2===0;
+    add({ mesh: MESH.sph, pos: [x,1.25,z], rot: a, scale: [0.85,0.45,0.85], col: isP?[0.06,0.72,0.51]:[0.95,0.38,0.18], em: isP?[0.04,0.45,0.38]:[0.55,0.18,0.08], met: 0.2, rough: 0.35, targetId: 'reactor', bioColony: true, phase: i*0.7 });
+    add({ mesh: MESH.box, pos: [x*0.5,1.19,z*0.5], rot: -a, scale: [r,0.05,0.07], col: [0.95,0.75,0.25], em: [0.35,0.48,0.65], met: 0.8, rough: 0.2, targetId: 'reactor' });
+  }
+  add({ mesh: MESH.cyl, pos: [0,1.55,0], rot: 0, scale: [2.2,0.8,2.2], col: [0.85,0.90,0.95], em: [0.1,0.45,0.7], met: 0.8, rough: 0.2, targetId: 'reactor' });
+
+  add({ mesh: MESH.sph, pos: [0,6.4,0], rot: 0, scale: [4.2,2.6,4.2], col: [0.31,0.76,0.97], em: [0.22,0.42,0.85], met: 0.3, rough: 0.2, alpha: 0.55, targetId: 'dqb', isDQB: true });
+  add({ mesh: MESH.torus, pos: [0,6.4,0], rot: 0.3, scale: [5.2,1.4,5.2], col: [0.54,0.36,0.96], em: [0.35,0.22,0.75], met: 0.8, rough: 0.2, targetId: 'dqb', spin: 0.6 });
+  add({ mesh: MESH.torus, pos: [0,6.4,0], rot: -0.5, scale: [6.0,1.2,6.0], col: [0.06,0.72,0.83], em: [0.05,0.45,0.55], met: 0.8, rough: 0.2, targetId: 'dqb', spin: -0.45 });
+  add({ mesh: MESH.cyl, pos: [0,3.8,0], rot: 0, scale: [0.9,4.2,0.9], col: [0.31,0.76,0.97], em: [0.18,0.65,0.95], met: 0.2, rough: 0.1, alpha: 0.35, targetId: 'dqb' });
+
+  [-10.5, 10.5].forEach((px, idx) => {
+    add({ mesh: MESH.cyl, pos: [px,2.6,4.5], rot: 0, scale: [5.4,0.45,5.4], col: [0.25,0.30,0.38], met: 0.7, rough: 0.35, targetId: 'agora' });
+    add({ mesh: MESH.torus, pos: [px,2.9,4.5], rot: 0, scale: [5.5,0.8,5.5], col: [0.06,0.72,0.51], em: [0.04,0.45,0.35], met: 0.8, rough: 0.2, targetId: 'agora' });
+    add({ mesh: MESH.cyl, pos: [px,3.1,4.5], rot: 0, scale: [2.2,0.35,2.2], col: [0.12,0.45,0.65], em: [0.1,0.5,0.75], met: 0.5, rough: 0.2, targetId: 'agora' });
+    for (let h = 0; h < 5; h++) {
+      const ha = (h/5)*Math.PI*2 + idx, hx = px + Math.cos(ha)*2.0, hz = 4.5 + Math.sin(ha)*2.0;
+      add({ mesh: MESH.cyl, pos: [hx,3.35,hz], rot: 0, scale: [0.26,0.95,0.26], col: [0.90,0.94,0.98], met: 0.1, rough: 0.7, targetId: 'agora' });
+      add({ mesh: MESH.sph, pos: [hx,3.98,hz], rot: 0, scale: [0.24,0.24,0.24], col: [0.85,0.75,0.65], met: 0.1, rough: 0.6, targetId: 'agora' });
+    }
+  });
+
+  add({ mesh: MESH.box, pos: [-14,2.4,-12], rot: 0.22, scale: [10.5,4.8,6.2], col: [0.88,0.91,0.95], met: 0.25, rough: 0.5, targetId: 'biolab' });
+  add({ mesh: MESH.box, pos: [-14,4.95,-12], rot: 0.22, scale: [11.0,0.45,6.6], col: [0.24,0.28,0.35], met: 0.75, rough: 0.3, targetId: 'biolab' });
+  add({ mesh: MESH.box, pos: [-13.3,2.4,-8.85], rot: 0.22, scale: [8.8,2.6,0.25], col: [0.20,0.55,0.78], em: [0.08,0.35,0.55], met: 0.9, rough: 0.1, alpha: 0.7, targetId: 'biolab' });
+  add({ mesh: MESH.box, pos: [-13.2,4.2,-8.75], rot: 0.22, scale: [5.4,1.1,0.2], col: [1,1,1], tex: TEX.biolab, targetId: 'biolab' });
+
+  add({ mesh: MESH.box, pos: [0,3.4,-15.5], rot: 0, scale: [11.5,6.8,6.5], col: [0.24,0.28,0.35], met: 0.78, rough: 0.32, targetId: 'dqbcenter' });
+  add({ mesh: MESH.box, pos: [0,6.95,-15.5], rot: 0, scale: [12.0,0.4,7.0], col: [0.65,0.70,0.78], em: [0.15,0.25,0.55], met: 0.85, rough: 0.2, targetId: 'dqbcenter' });
+  add({ mesh: MESH.box, pos: [0,5.2,-12.15], rot: 0, scale: [6.4,1.3,0.2], col: [1,1,1], tex: TEX.dqb, targetId: 'dqbcenter' });
+  add({ mesh: MESH.box, pos: [0,2.2,-12.18], rot: 0, scale: [9.0,3.2,0.2], col: [0.15,0.35,0.55], em: [0.12,0.30,0.60], met: 0.9, rough: 0.1, alpha: 0.75, targetId: 'dqbcenter' });
+
+  add({ mesh: MESH.box, pos: [14,2.2,-12], rot: -0.22, scale: [9.8,4.4,6.0], col: [0.30,0.35,0.42], met: 0.65, rough: 0.4, targetId: 'offices' });
+  add({ mesh: MESH.box, pos: [14,4.5,-12], rot: -0.22, scale: [10.2,0.4,6.4], col: [0.85,0.89,0.94], met: 0.3, rough: 0.45, targetId: 'offices' });
+  add({ mesh: MESH.box, pos: [13.2,3.7,-8.85], rot: -0.22, scale: [5.4,1.1,0.2], col: [1,1,1], tex: TEX.agora, targetId: 'offices' });
+
+  add({ mesh: MESH.box, pos: [0,1.3,12.2], rot: 0, scale: [6.0,1.35,0.35], col: [1,1,1], tex: TEX.ress, targetId: 'reactor' });
+
+  add({ mesh: MESH.box, pos: [-14,0.04,13.5], rot: 0, scale: [11.5,0.08,7.5], col: [0.16,0.19,0.24], met: 0.2, rough: 0.85, targetId: 'parking' });
+  add({ mesh: MESH.box, pos: [14,0.04,13.5], rot: 0, scale: [11.5,0.08,7.5], col: [0.16,0.19,0.24], met: 0.2, rough: 0.85, targetId: 'parking' });
+  [-14, 14].forEach(px => {
+    add({ mesh: MESH.box, pos: [px,2.55,13.5], rot: 0, scale: [10.5,0.12,4.8], col: [0.12,0.24,0.42], em: [0.02,0.15,0.28], met: 0.85, rough: 0.2, targetId: 'parking' });
+    add({ mesh: MESH.cyl, pos: [px-4.2,1.25,13.5], rot: 0, scale: [0.22,2.5,0.22], col: [0.65,0.70,0.78], met: 0.8, rough: 0.3, targetId: 'parking' });
+    add({ mesh: MESH.cyl, pos: [px+4.2,1.25,13.5], rot: 0, scale: [0.22,2.5,0.22], col: [0.65,0.70,0.78], met: 0.8, rough: 0.3, targetId: 'parking' });
+  });
+  [[-17,13.5],[-14,13.5],[-11,13.5],[11,13.5],[14,13.5],[17,13.5]].forEach(([cx,cz], i) => {
+    add({ mesh: MESH.box, pos: [cx,0.45,cz], rot: 0, scale: [1.7,0.55,3.3], col: i%2===0?[0.85,0.89,0.94]:[0.25,0.30,0.38], met: 0.75, rough: 0.25, targetId: 'parking' });
+    add({ mesh: MESH.box, pos: [cx,0.88,cz-0.1], rot: 0, scale: [1.45,0.42,1.7], col: [0.12,0.25,0.38], met: 0.9, rough: 0.1, targetId: 'parking' });
+  });
+  return objs;
+}
+const sceneObjects = buildSceneObjects();
+
+const ANCHOR_LABELS = [
+  { key: 'reactor', targetId: 'reactor', pos: [0, 2.3, 4.5] },
+  { key: 'dqb', targetId: 'dqb', pos: [0, 8.6, 0] },
+  { key: 'agoraL', targetId: 'agora', pos: [-10.5, 4.8, 4.5] },
+  { key: 'agoraR', targetId: 'agora', pos: [10.5, 4.8, 4.5] },
+  { key: 'biolab', targetId: 'biolab', pos: [-14, 5.8, -12] },
+  { key: 'dqbcenter', targetId: 'dqbcenter', pos: [0, 7.9, -15.5] },
+  { key: 'offices', targetId: 'offices', pos: [14, 5.4, -12] },
+  { key: 'parking', targetId: 'parking', pos: [14, 3.2, 13.5] }
+];
+function renderLabelsDOM() {
+  const layer = document.getElementById('labelsLayer');
+  const dict = I18N[state.lang].labels3D;
+  layer.innerHTML = ANCHOR_LABELS.map((a, i) => `<div class="lbl-3d" id="lbl3d_${i}" onclick="updateInspector('${a.targetId}')"><span>◆</span>${dict[a.key]}</div>`).join('');
+}
+
+// ============================================================================
+// 7. SWARM AI NODES, DATA FLOW LINES & PARTICLE PHYSICS
+// ============================================================================
+const MAX_PARTICLES = 420;
+const partPos = new Float32Array(MAX_PARTICLES * 3);
+const partCol = new Float32Array(MAX_PARTICLES * 3);
+const partSize = new Float32Array(MAX_PARTICLES);
+const partData = Array.from({ length: MAX_PARTICLES }, (_, i) => ({
+  angle: Math.random()*Math.PI*2, radius: 0.8+Math.random()*4.5, y: Math.random()*8.5, speed: 0.5+Math.random()*1.4, kind: i%4
+}));
+const partBufPos = gl.createBuffer(), partBufCol = gl.createBuffer(), partBufSize = gl.createBuffer();
+
+const flowLinePos = new Float32Array([
+  0,6.4,0, -14,4.5,-12,
+  0,6.4,0, 0,6.5,-15.5,
+  0,6.4,0, 14,4.0,-12,
+  0,6.4,0, -10.5,3.2,4.5,
+  0,6.4,0, 10.5,3.2,4.5,
+  0,6.4,0, 0,1.5,0
+]);
+const flowLineCol = new Float32Array([
+  0.31,0.76,0.97, 0.31,0.76,0.97,
+  0.54,0.36,0.96, 0.54,0.36,0.96,
+  0.06,0.72,0.51, 0.06,0.72,0.51,
+  0.06,0.72,0.83, 0.06,0.72,0.83,
+  0.06,0.72,0.83, 0.06,0.72,0.83,
+  0.98,0.78,0.25, 0.98,0.78,0.25
+]);
+const lineBufPos = gl.createBuffer(), lineBufCol = gl.createBuffer();
+gl.bindBuffer(gl.ARRAY_BUFFER, lineBufPos); gl.bufferData(gl.ARRAY_BUFFER, flowLinePos, gl.STATIC_DRAW);
+gl.bindBuffer(gl.ARRAY_BUFFER, lineBufCol); gl.bufferData(gl.ARRAY_BUFFER, flowLineCol, gl.STATIC_DRAW);
+
+function updateParticles(dt) {
+  let swarmIdx = 0;
+  for (let i = 0; i < MAX_PARTICLES; i++) {
+    const p = partData[i];
+    if (p.kind === 0) {
+      p.y -= dt * p.speed * (0.6 + state.solar / 900);
+      if (p.y < 1.15) { p.y = 7.5; p.angle = Math.random()*Math.PI*2; p.radius = Math.random()*4.2; }
+      partPos[i*3]=Math.cos(p.angle)*p.radius; partPos[i*3+1]=p.y; partPos[i*3+2]=Math.sin(p.angle)*p.radius;
+      partCol[i*3]=0.31; partCol[i*3+1]=0.82; partCol[i*3+2]=0.98; partSize[i]=0.42;
+    } else if (p.kind === 1) {
+      p.y += dt * p.speed * (0.5 + state.co2 / 100);
+      if (p.y > 5.5) { p.y = 1.25; p.angle = Math.random()*Math.PI*2; p.radius = 1.2+Math.random()*3.5; }
+      partPos[i*3]=Math.cos(p.angle+state.time*0.4)*p.radius; partPos[i*3+1]=p.y; partPos[i*3+2]=Math.sin(p.angle+state.time*0.4)*p.radius;
+      partCol[i*3]=0.06; partCol[i*3+1]=0.85; partCol[i*3+2]=0.55; partSize[i]=0.38;
+    } else if (p.kind === 2) {
+      swarmIdx++;
+      p.angle += dt * p.speed * (state.algo === 'QRL' ? 1.4 : 0.8);
+      const r = 1.6 + (i%5)*0.55;
+      partPos[i*3]=Math.cos(p.angle)*r; partPos[i*3+1]=6.4+Math.sin(p.angle*1.7+i)*1.1; partPos[i*3+2]=Math.sin(p.angle)*r;
+      partCol[i*3]=0.65; partCol[i*3+1]=0.45; partCol[i*3+2]=1.0; partSize[i]=swarmIdx<=state.swarmCount?0.72:0.0;
+    } else {
+      p.angle += dt * (1.2 + state.electro / 80);
+      const r = 0.5 + ((i*0.37)%4.3);
+      partPos[i*3]=Math.cos(p.angle)*r;
+      partPos[i*3+1]=(state.sop==='sop3'||state.transductPulse>0.05)?2.8+Math.sin(state.time*4+i)*1.5:1.22;
+      partPos[i*3+2]=Math.sin(p.angle)*r;
+      partCol[i*3]=state.sop==='sop3'?0.95:0.98; partCol[i*3+1]=state.sop==='sop3'?0.35:0.78; partCol[i*3+2]=state.sop==='sop3'?0.85:0.25;
+      partSize[i]=0.44;
+    }
+  }
+}
+
+// ============================================================================
+// 8. CAMERA INTERACTION & RAYCASTING
+// ============================================================================
+let dragging = false, panning = false, lastX = 0, lastY = 0, downX = 0, downY = 0;
+canvas.addEventListener('mousedown', (e) => { dragging = true; panning = e.shiftKey || e.button === 2; lastX = downX = e.clientX; lastY = downY = e.clientY; });
+window.addEventListener('mousemove', (e) => {
+  if (!dragging) return;
+  const dx = e.clientX - lastX, dy = e.clientY - lastY; lastX = e.clientX; lastY = e.clientY;
+  if (panning) {
+    const s = state.cam.dist * 0.0015;
+    state.cam.goalTarget[0] -= (Math.cos(state.cam.theta)*dx)*s;
+    state.cam.goalTarget[2] += (Math.sin(state.cam.theta)*dx)*s;
+    state.cam.goalTarget[1] = Math.max(0.5, Math.min(10, state.cam.goalTarget[1] + dy*s));
+  } else {
+    state.cam.goalTheta -= dx * 0.006;
+    state.cam.goalPhi = Math.max(0.08, Math.min(1.42, state.cam.goalPhi + dy * 0.006));
+  }
+});
+window.addEventListener('mouseup', (e) => { if (dragging && Math.hypot(e.clientX-downX, e.clientY-downY) < 5) pickObject(e.clientX, e.clientY); dragging = false; });
+canvas.addEventListener('wheel', (e) => { e.preventDefault(); state.cam.goalDist = Math.max(6, Math.min(68, state.cam.goalDist + e.deltaY * 0.02)); }, { passive: false });
+canvas.addEventListener('contextmenu', e => e.preventDefault());
+
+function getEyePos() {
+  const c = state.cam;
+  return [c.target[0]+c.dist*Math.cos(c.phi)*Math.sin(c.theta), c.target[1]+c.dist*Math.sin(c.phi), c.target[2]+c.dist*Math.cos(c.phi)*Math.cos(c.theta)];
+}
+
+function pickObject(cx, cy) {
+  const rect = canvas.getBoundingClientRect();
+  const nx = ((cx-rect.left)/rect.width)*2-1, ny = 1-((cy-rect.top)/rect.height)*2;
+  const vp = M4.mul(M4.perspective(Math.PI/4, canvas.width/canvas.height, 0.2, 160), M4.lookAt(getEyePos(), state.cam.target, [0,1,0]));
+  let best = null, bestD = 0.16;
+  for (const o of hitTargets) {
+    const [x,y,z] = o.pos;
+    const cxp = vp[0]*x+vp[4]*y+vp[8]*z+vp[12], cyp = vp[1]*x+vp[5]*y+vp[9]*z+vp[13], cwp = vp[3]*x+vp[7]*y+vp[11]*z+vp[15];
+    if (cwp <= 0.1) continue;
+    const d = Math.hypot(cxp/cwp - nx, cyp/cwp - ny);
+    if (d < bestD) { bestD = d; best = o.targetId; }
+  }
+  if (best) updateInspector(best);
+}
+
+// ============================================================================
+// 9. TELEMETRY & RENDER LOOP
+// ============================================================================
+function updateTelemetry(dt) {
+  const dict = I18N[state.lang];
+  const solarF = state.solar/1000, co2F = state.co2/100, porF = 1.0 - Math.abs(state.porosity-45)/60, elecF = 0.85 + (state.electro/120)*0.25;
+  const eff = Math.min(78.5, Math.max(42.0, 56.0 + solarF*6.5 + co2F*5.2 + porF*3.0 + Math.sin(state.time*1.3)*0.6));
+  const fuel = Math.round(eff * 6.35 * co2F * elecF);
+  const cond = (0.8 + (state.electro/100)*0.65).toFixed(2);
+  const coh = Math.min(99.8, 91.5 + (state.swarmCount/48)*7.8 + Math.cos(state.time*1.7)*0.3).toFixed(1);
+
+  document.getElementById('kpiEff').textContent = eff.toFixed(1) + '%';
+  document.getElementById('kpiFuel').textContent = fuel + ' ' + dict.unitFuel;
+  document.getElementById('kpiCond').textContent = cond + 'e4 S/m';
+  document.getElementById('kpiCoherence').textContent = coh + '%';
+
+  const ph = state.biome === 'amazon' ? (5.9 + Math.sin(state.time)*0.08).toFixed(1) : (7.1 + Math.sin(state.time)*0.08).toFixed(1);
+  const temp = (44.0 + (state.solar/1200)*10.5).toFixed(1);
+  const o2 = Math.round(fuel * 0.45);
+  document.getElementById('valPH').textContent = ph;
+  document.getElementById('valTemp').textContent = temp + ' °C';
+  document.getElementById('valO2').textContent = o2 + ' ' + dict.unitO2;
+
+  if (dt > 0 && Math.random() < dt * 4) {
+    state.effHistory.push(eff);
+    if (state.effHistory.length > 48) state.effHistory.shift();
+    drawSparkline();
+  }
+}
+
+function drawSparkline() {
+  const c = document.getElementById('telemetryChart'), ctx = c.getContext('2d');
+  ctx.clearRect(0,0,c.width,c.height);
+  ctx.strokeStyle = 'rgba(79,195,247,0.15)'; ctx.lineWidth = 1;
+  for (let y = 17; y < 68; y += 17) { ctx.beginPath(); ctx.moveTo(0,y); ctx.lineTo(c.width,y); ctx.stroke(); }
+  ctx.strokeStyle = '#10B981'; ctx.lineWidth = 2; ctx.beginPath();
+  state.effHistory.forEach((v, i) => {
+    const x = (i/(state.effHistory.length-1))*c.width, y = c.height - ((v-40)/45)*(c.height-10) - 5;
+    if (i===0) ctx.moveTo(x,y); else ctx.lineTo(x,y);
+  });
+  ctx.stroke();
+}
+
+function resize() {
+  const dpr = Math.min(window.devicePixelRatio || 1, 2);
+  const ws = document.getElementById('workspace');
+  const w = ws ? ws.clientWidth : window.innerWidth;
+  const h = ws ? ws.clientHeight : window.innerHeight;
+  canvas.width = Math.floor(w * dpr);
+  canvas.height = Math.floor(h * dpr);
+  gl.viewport(0, 0, canvas.width, canvas.height);
+}
+window.addEventListener('resize', resize);
+
+let lastTime = performance.now();
+function render(now) {
+  const dt = Math.min(0.05, (now - lastTime) / 1000); lastTime = now;
+  if (!state.paused) {
+    state.time += dt;
+    if (state.autoOrbit && !dragging) state.cam.goalTheta += dt * 0.12;
+    state.repairPulse = Math.max(0, state.repairPulse - dt * 0.45);
+    state.transductPulse = Math.max(0, state.transductPulse - dt * 0.45);
+    updateParticles(dt); updateTelemetry(dt);
+  }
+
+  const c = state.cam;
+  c.theta += (c.goalTheta - c.theta)*0.1; c.phi += (c.goalPhi - c.phi)*0.1; c.dist += (c.goalDist - c.dist)*0.1;
+  for (let i = 0; i < 3; i++) c.target[i] += (c.goalTarget[i] - c.target[i])*0.1;
+
+  gl.clearColor(0.059, 0.090, 0.165, 1.0);
+  gl.clear(gl.COLOR_BUFFER_BIT | gl.DEPTH_BUFFER_BIT);
+  gl.enable(gl.DEPTH_TEST); gl.enable(gl.BLEND); gl.blendFunc(gl.SRC_ALPHA, gl.ONE_MINUS_SRC_ALPHA);
+
+  const eye = getEyePos(), proj = M4.perspective(Math.PI/4, canvas.width/canvas.height, 0.2, 160), view = M4.lookAt(eye, c.target, [0,1,0]);
+  const biomeTint = state.biome === 'amazon' ? [0.06,0.22,0.14] : state.biome === 'arid' ? [0.26,0.20,0.12] : state.biome === 'postconflict' ? [0.16,0.20,0.24] : [0.11,0.14,0.20];
+
+  gl.useProgram(progMain);
+  const loc = {
+    aPos: gl.getAttribLocation(progMain,'aPos'), aNorm: gl.getAttribLocation(progMain,'aNorm'), aUV: gl.getAttribLocation(progMain,'aUV'),
+    uProj: gl.getUniformLocation(progMain,'uProj'), uView: gl.getUniformLocation(progMain,'uView'), uModel: gl.getUniformLocation(progMain,'uModel'),
+    uCamPos: gl.getUniformLocation(progMain,'uCamPos'), uBaseColor: gl.getUniformLocation(progMain,'uBaseColor'), uEmissive: gl.getUniformLocation(progMain,'uEmissive'),
+    uBiomeTint: gl.getUniformLocation(progMain,'uBiomeTint'), uMetallic: gl.getUniformLocation(progMain,'uMetallic'), uRoughness: gl.getUniformLocation(progMain,'uRoughness'),
+    uAlpha: gl.getUniformLocation(progMain,'uAlpha'), uTime: gl.getUniformLocation(progMain,'uTime'), uLightScale: gl.getUniformLocation(progMain,'uLightScale'),
+    uShaderMode: gl.getUniformLocation(progMain,'uShaderMode'), uIsGround: gl.getUniformLocation(progMain,'uIsGround'), uHasTex: gl.getUniformLocation(progMain,'uHasTex'),
+    uTex: gl.getUniformLocation(progMain,'uTex'), uPulse: gl.getUniformLocation(progMain,'uPulse')
+  };
+  gl.uniformMatrix4fv(loc.uProj, false, proj); gl.uniformMatrix4fv(loc.uView, false, view);
+  gl.uniform3fv(loc.uCamPos, eye); gl.uniform3fv(loc.uBiomeTint, biomeTint);
+  gl.uniform1f(loc.uTime, state.time); gl.uniform1f(loc.uLightScale, state.light/100);
+  gl.uniform1i(loc.uShaderMode, state.shaderMode); gl.uniform1f(loc.uPulse, Math.max(state.repairPulse, state.transductPulse));
+  gl.enableVertexAttribArray(loc.aPos); gl.enableVertexAttribArray(loc.aNorm); gl.enableVertexAttribArray(loc.aUV);
+
+  for (const o of sceneObjects) {
+    let pos = o.pos, scale = o.scale, rot = o.rot || 0;
+    if (o.spin) rot += state.time * o.spin;
+    if (o.bioColony) { const b = 1.0 + 0.08*Math.sin(state.time*2.2+o.phase)*(state.porosity/45); scale = [o.scale[0]*b, o.scale[1]*b, o.scale[2]*b]; }
+    if (o.isDQB) pos = [o.pos[0], o.pos[1] + Math.sin(state.time*1.4)*0.18, o.pos[2]];
+    gl.uniformMatrix4fv(loc.uModel, false, M4.trs(pos, rot, scale));
+    gl.uniform3fv(loc.uBaseColor, o.col); gl.uniform3fv(loc.uEmissive, o.em || [0,0,0]);
+    gl.uniform1f(loc.uMetallic, o.met ?? 0.5); gl.uniform1f(loc.uRoughness, o.rough ?? 0.4); gl.uniform1f(loc.uAlpha, o.alpha ?? 1.0);
+    gl.uniform1i(loc.uIsGround, o.ground ? 1 : 0);
+    if (o.tex) { gl.uniform1i(loc.uHasTex, 1); gl.activeTexture(gl.TEXTURE0); gl.bindTexture(gl.TEXTURE_2D, o.tex); gl.uniform1i(loc.uTex, 0); }
+    else gl.uniform1i(loc.uHasTex, 0);
+    gl.bindBuffer(gl.ARRAY_BUFFER, o.mesh.vb); gl.vertexAttribPointer(loc.aPos, 3, gl.FLOAT, false, 0, 0);
+    gl.bindBuffer(gl.ARRAY_BUFFER, o.mesh.nb); gl.vertexAttribPointer(loc.aNorm, 3, gl.FLOAT, false, 0, 0);
+    gl.bindBuffer(gl.ARRAY_BUFFER, o.mesh.tb); gl.vertexAttribPointer(loc.aUV, 2, gl.FLOAT, false, 0, 0);
+    gl.bindBuffer(gl.ELEMENT_ARRAY_BUFFER, o.mesh.ib); gl.drawElements(gl.TRIANGLES, o.mesh.count, gl.UNSIGNED_SHORT, 0);
+  }
+
+  gl.useProgram(progLine);
+  gl.uniformMatrix4fv(gl.getUniformLocation(progLine,'uProj'), false, proj);
+  gl.uniformMatrix4fv(gl.getUniformLocation(progLine,'uView'), false, view);
+  const lPos = gl.getAttribLocation(progLine,'aPos'), lCol = gl.getAttribLocation(progLine,'aCol');
+  gl.enableVertexAttribArray(lPos); gl.enableVertexAttribArray(lCol);
+  gl.bindBuffer(gl.ARRAY_BUFFER, lineBufPos); gl.vertexAttribPointer(lPos, 3, gl.FLOAT, false, 0, 0);
+  gl.bindBuffer(gl.ARRAY_BUFFER, lineBufCol); gl.vertexAttribPointer(lCol, 3, gl.FLOAT, false, 0, 0);
+  gl.drawArrays(gl.LINES, 0, 12);
+
+  gl.useProgram(progPart); gl.depthMask(false); gl.blendFunc(gl.SRC_ALPHA, gl.ONE);
+  const pLoc = { aPos: gl.getAttribLocation(progPart,'aPos'), aCol: gl.getAttribLocation(progPart,'aCol'), aSize: gl.getAttribLocation(progPart,'aSize'), uProj: gl.getUniformLocation(progPart,'uProj'), uView: gl.getUniformLocation(progPart,'uView') };
+  gl.uniformMatrix4fv(pLoc.uProj, false, proj); gl.uniformMatrix4fv(pLoc.uView, false, view);
+  gl.bindBuffer(gl.ARRAY_BUFFER, partBufPos); gl.bufferData(gl.ARRAY_BUFFER, partPos, gl.DYNAMIC_DRAW); gl.enableVertexAttribArray(pLoc.aPos); gl.vertexAttribPointer(pLoc.aPos, 3, gl.FLOAT, false, 0, 0);
+  gl.bindBuffer(gl.ARRAY_BUFFER, partBufCol); gl.bufferData(gl.ARRAY_BUFFER, partCol, gl.DYNAMIC_DRAW); gl.enableVertexAttribArray(pLoc.aCol); gl.vertexAttribPointer(pLoc.aCol, 3, gl.FLOAT, false, 0, 0);
+  gl.bindBuffer(gl.ARRAY_BUFFER, partBufSize); gl.bufferData(gl.ARRAY_BUFFER, partSize, gl.DYNAMIC_DRAW); gl.enableVertexAttribArray(pLoc.aSize); gl.vertexAttribPointer(pLoc.aSize, 1, gl.FLOAT, false, 0, 0);
+  gl.drawArrays(gl.POINTS, 0, MAX_PARTICLES);
+  gl.depthMask(true);
+
+  if (state.showLabels) {
+    const vp = M4.mul(proj, view);
+    const ws = document.getElementById('workspace');
+    const w = ws ? ws.clientWidth : window.innerWidth;
+    const h = ws ? ws.clientHeight : window.innerHeight;
+    const lOpen = !document.getElementById('hudLeft').classList.contains('collapsed');
+    const rOpen = !document.getElementById('hudRight').classList.contains('collapsed');
+    const minX = lOpen ? 280 : 16, maxX = rOpen ? w - 280 : w - 16;
+    ANCHOR_LABELS.forEach((a, i) => {
+      const el = document.getElementById('lbl3d_' + i);
+      if (!el) return;
+      const [x,y,z] = a.pos;
+      const cxp = vp[0]*x+vp[4]*y+vp[8]*z+vp[12], cyp = vp[1]*x+vp[5]*y+vp[9]*z+vp[13], cwp = vp[3]*x+vp[7]*y+vp[11]*z+vp[15];
+      if (cwp <= 0.2) { el.style.display = 'none'; return; }
+      const sx = ((cxp/cwp)*0.5 + 0.5) * w;
+      const sy = (1 - ((cyp/cwp)*0.5 + 0.5)) * h;
+      if (sx < minX || sx > maxX || sy < 14 || sy > h - 14) { el.style.display = 'none'; return; }
+      el.style.display = 'block';
+      el.style.left = sx + 'px';
+      el.style.top = sy + 'px';
+    });
+  }
+  requestAnimationFrame(render);
+}
+
+window.onload = () => {
+  resize();
+  setLang('es');
+  addLog('logInit', '', 'ok');
+  drawSparkline();
+  requestAnimationFrame(render);
+};
+</script>
 </body>
 </html>
