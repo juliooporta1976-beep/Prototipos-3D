@@ -1,1716 +1,2598 @@
 <!DOCTYPE html>
 <html lang="es">
 <head>
-  <meta charset="UTF-8">
-  <meta name="viewport" content="width=device-width, initial-scale=1.0">
-  <title>Emotion Mining BioX - Prototipo 3D Autónomo</title>
-  
-  <!-- Embedding CSS Styles for 100% Offline Compatibility -->
-  <style>
-    @import url('https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700&family=JetBrains+Mono:wght@400;500&display=swap');
-    
-    * {
-      box-sizing: border-box;
-      margin: 0;
-      padding: 0;
-      font-family: 'Inter', system-ui, -apple-system, sans-serif;
-    }
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>EMOTION MINING BIOX 3D — Dr. Julio César Oporta Barrera</title>
+<style>
+  :root {
+    --bg: #0F172A;
+    --panel: rgba(15, 23, 42, 0.84);
+    --panel-border: rgba(79, 195, 247, 0.28);
+    --text: #F8FAFC;
+    --muted: #94A3B8;
+    --btn: #2563EB;
+    --btn-hover: #1D4ED8;
+    --success: #10B981;
+    --highlight: #8B5CF6;
+    --effect: #06B6D4;
+    --cyan: #4FC3F7;
+    --titanium: #334155;
+    --silver: #CBD5E1;
+    --clinical: #F8FAFC;
+  }
 
-    body {
-      background-color: #03060a;
-      color: #e2e8f0;
-      overflow-x: hidden;
-      font-size: 14px;
-    }
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+  html, body {
+    width: 100%; height: 100%; overflow: hidden;
+    background: var(--bg); color: var(--text);
+    font-family: system-ui, -apple-system, "Segoe UI", Roboto, "PingFang SC", "Microsoft YaHei", sans-serif;
+    user-select: none;
+  }
 
-    /* Scrollbar Design */
-    ::-webkit-scrollbar {
-      width: 6px;
-      height: 6px;
-    }
-    ::-webkit-scrollbar-track {
-      background: #060913;
-    }
-    ::-webkit-scrollbar-thumb {
-      background: #1a2333;
-      border-radius: 3px;
-    }
-    ::-webkit-scrollbar-thumb:hover {
-      background: #00f0ff;
-    }
+  #glCanvas {
+    position: fixed; inset: 0; width: 100%; height: 100%;
+    display: block; cursor: grab;
+  }
+  #glCanvas:active { cursor: grabbing; }
 
-    /* Grid Overlay */
-    button {
-      cursor: pointer;
-      font-weight: 500;
-      transition: all 0.2s ease-index;
-    }
+  /* Top-Left Author Badge - Strictly Black Text as requested */
+  #author-badge {
+    position: fixed; top: 12px; left: 12px; z-index: 30;
+    background: linear-gradient(135deg, #F8FAFC 0%, #CBD5E1 100%);
+    border: 1px solid rgba(79, 195, 247, 0.65);
+    border-radius: 10px;
+    padding: 8px 14px;
+    box-shadow: 0 8px 24px rgba(0, 0, 0, 0.45), 0 0 16px rgba(79, 195, 247, 0.2);
+    display: flex; flex-direction: column; gap: 2px;
+    max-width: 340px;
+  }
+  #author-name {
+    color: #000000 !important;
+    font-weight: 800;
+    font-size: 14px;
+    letter-spacing: 0.2px;
+    line-height: 1.2;
+  }
+  #project-subtitle {
+    color: #1E293B;
+    font-size: 11px;
+    font-weight: 700;
+    letter-spacing: 0.6px;
+    text-transform: uppercase;
+  }
 
-    .container {
-      display: grid;
-      grid-template-columns: 350px 1fr 350px;
-      height: 100vh;
-      overflow: hidden;
-    }
+  /* Top-Center / Top-Right Toolbar */
+  #top-bar {
+    position: fixed; top: 12px; right: 12px; z-index: 30;
+    display: flex; flex-wrap: wrap; align-items: center; gap: 6px;
+    max-width: calc(100vw - 380px);
+    justify-content: flex-end;
+  }
+  .glass-pill {
+    background: var(--panel);
+    backdrop-filter: blur(10px);
+    border: 1px solid var(--panel-border);
+    border-radius: 10px;
+    padding: 5px 8px;
+    display: flex; align-items: center; gap: 5px;
+    box-shadow: 0 6px 20px rgba(0,0,0,0.4);
+  }
+  .btn {
+    background: rgba(30, 41, 59, 0.9);
+    color: var(--text);
+    border: 1px solid rgba(148, 163, 184, 0.25);
+    border-radius: 7px;
+    padding: 5px 9px;
+    font-size: 11px;
+    font-weight: 600;
+    cursor: pointer;
+    transition: all 0.18s ease;
+    white-space: nowrap;
+  }
+  .btn:hover { border-color: var(--cyan); color: var(--cyan); }
+  .btn.active {
+    background: var(--btn);
+    border-color: var(--cyan);
+    color: #FFFFFF;
+    box-shadow: 0 0 10px rgba(37, 99, 235, 0.5);
+  }
+  .btn-success.active {
+    background: var(--success);
+    border-color: #34D399;
+    color: #052E16;
+  }
+  .btn-highlight.active {
+    background: var(--highlight);
+    border-color: #C4B5FD;
+    color: #FFFFFF;
+  }
 
-    @media (max-width: 1024px) {
-      .container {
-        grid-template-columns: 1fr;
-        grid-template-rows: auto 500px auto;
-        height: auto;
-        overflow: auto;
-      }
-    }
+  /* Left Control Panel */
+  #left-panel, #right-panel {
+    position: fixed; top: 76px; bottom: 54px; z-index: 25;
+    width: 300px;
+    background: var(--panel);
+    backdrop-filter: blur(12px);
+    border: 1px solid var(--panel-border);
+    border-radius: 12px;
+    padding: 12px;
+    overflow-y: auto;
+    box-shadow: 0 12px 32px rgba(0, 0, 0, 0.5);
+    transition: transform 0.25s ease, opacity 0.25s ease;
+  }
+  #left-panel { left: 12px; }
+  #right-panel { right: 12px; width: 310px; }
+  #left-panel.collapsed { transform: translateX(-330px); opacity: 0; pointer-events: none; }
+  #right-panel.collapsed { transform: translateX(340px); opacity: 0; pointer-events: none; }
 
-    /* Modular Panels */
-    .panel {
-      background: #060913;
-      border-right: 1px solid #14213d;
-      padding: 20px;
-      display: flex;
-      flex-direction: column;
-      gap: 15px;
-      overflow-y: auto;
-      position: relative;
-    }
+  #left-panel::-webkit-scrollbar, #right-panel::-webkit-scrollbar { width: 5px; }
+  #left-panel::-webkit-scrollbar-thumb, #right-panel::-webkit-scrollbar-thumb {
+    background: rgba(79, 195, 247, 0.35); border-radius: 4px;
+  }
 
-    .panel-right {
-      border-right: none;
-      border-left: 1px solid #14213d;
-      background: #050811;
-    }
+  .sec-title {
+    font-size: 11px;
+    font-weight: 700;
+    text-transform: uppercase;
+    letter-spacing: 0.8px;
+    color: var(--cyan);
+    margin: 10px 0 6px 0;
+    padding-bottom: 4px;
+    border-bottom: 1px solid rgba(79, 195, 247, 0.2);
+    display: flex; justify-content: space-between; align-items: center;
+  }
+  .sec-title:first-child { margin-top: 0; }
 
-    .viewport-outer {
-      position: relative;
-      background: #020408;
-      display: flex;
-      flex-direction: column;
-      height: 100%;
-    }
+  .grid-2 { display: grid; grid-template-columns: 1fr 1fr; gap: 5px; }
 
-    .canvas-container {
-      flex: 1;
-      position: relative;
-      cursor: grab;
-    }
+  .ctrl-row {
+    margin-bottom: 8px;
+  }
+  .ctrl-label {
+    display: flex; justify-content: space-between;
+    font-size: 11px; color: var(--silver); margin-bottom: 3px;
+  }
+  .ctrl-val { color: var(--cyan); font-weight: 700; font-variant-numeric: tabular-nums; }
+  input[type="range"] {
+    width: 100%; height: 5px; border-radius: 4px;
+    background: #1E293B; outline: none; -webkit-appearance: none;
+    cursor: pointer;
+  }
+  input[type="range"]::-webkit-slider-thumb {
+    -webkit-appearance: none; width: 13px; height: 13px; border-radius: 50%;
+    background: var(--cyan); border: 2px solid #0F172A;
+    box-shadow: 0 0 8px var(--cyan);
+  }
 
-    .canvas-container:active {
-      cursor: grabbing;
-    }
+  /* Telemetry Cards */
+  .kpi-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 6px; margin-bottom: 8px; }
+  .kpi-card {
+    background: rgba(30, 41, 59, 0.72);
+    border: 1px solid rgba(148, 163, 184, 0.18);
+    border-radius: 8px;
+    padding: 7px 8px;
+  }
+  .kpi-name { font-size: 10px; color: var(--muted); text-transform: uppercase; }
+  .kpi-num { font-size: 15px; font-weight: 800; color: var(--text); font-variant-numeric: tabular-nums; margin-top: 1px; }
+  .kpi-num.green { color: var(--success); }
+  .kpi-num.cyan { color: var(--cyan); }
+  .kpi-num.violet { color: #A78BFA; }
 
-    canvas {
-      position: absolute;
-      top: 0;
-      left: 0;
-      width: 100%;
-      height: 100%;
-      display: block;
-    }
+  #waveCanvas {
+    width: 100%; height: 78px;
+    background: rgba(15, 23, 42, 0.9);
+    border: 1px solid rgba(6, 182, 212, 0.35);
+    border-radius: 8px;
+    display: block;
+    margin-bottom: 8px;
+  }
 
-    /* Typography & Branding */
-    .brand-title {
-      font-size: 11px;
-      font-weight: 700;
-      color: #00f0ff;
-      letter-spacing: 2px;
-      text-transform: uppercase;
-    }
+  /* Process Pipeline */
+  .pipeline { display: flex; flex-direction: column; gap: 4px; }
+  .pipe-step {
+    display: flex; align-items: center; gap: 7px;
+    padding: 5px 8px; border-radius: 7px;
+    background: rgba(30, 41, 59, 0.55);
+    border: 1px solid rgba(148, 163, 184, 0.12);
+    font-size: 11px; color: var(--muted);
+    transition: all 0.25s ease;
+  }
+  .pipe-step.active {
+    background: rgba(6, 182, 212, 0.18);
+    border-color: var(--cyan);
+    color: var(--text);
+    box-shadow: 0 0 10px rgba(6, 182, 212, 0.25);
+  }
+  .pipe-dot {
+    width: 8px; height: 8px; border-radius: 50%;
+    background: #475569; flex-shrink: 0;
+  }
+  .pipe-step.active .pipe-dot {
+    background: var(--success);
+    box-shadow: 0 0 8px var(--success);
+  }
 
-    .author-title {
-      font-size: 13px;
-      font-weight: 500;
-      color: #94a3b8;
-      margin-bottom: 5px;
-    }
+  /* Bottom Bar */
+  #bottom-bar {
+    position: fixed; bottom: 10px; left: 50%; transform: translateX(-50%);
+    z-index: 30;
+    display: flex; align-items: center; gap: 6px;
+    background: var(--panel);
+    backdrop-filter: blur(10px);
+    border: 1px solid var(--panel-border);
+    border-radius: 12px;
+    padding: 6px 10px;
+    box-shadow: 0 8px 24px rgba(0,0,0,0.5);
+    max-width: 96vw; overflow-x: auto;
+  }
 
-    .system-title {
-      font-size: 20px;
-      font-weight: 700;
-      color: #ffffff;
-      letter-spacing: -0.5px;
-      margin-top: 2px;
-      text-shadow: 0 0 10px rgba(0, 240, 255, 0.2);
-    }
+  /* 3D Projected Labels */
+  #labels-layer {
+    position: fixed; inset: 0; pointer-events: none; z-index: 15; overflow: hidden;
+  }
+  .label-3d {
+    position: absolute;
+    transform: translate(-50%, -100%);
+    background: rgba(15, 23, 42, 0.82);
+    border: 1px solid rgba(79, 195, 247, 0.55);
+    color: #F8FAFC;
+    font-size: 10px;
+    font-weight: 700;
+    padding: 3px 7px;
+    border-radius: 5px;
+    white-space: nowrap;
+    box-shadow: 0 4px 12px rgba(0,0,0,0.5);
+    letter-spacing: 0.3px;
+  }
+  .label-3d.building { border-color: rgba(139, 92, 246, 0.65); color: #E2E8F0; }
+  .label-3d.core { border-color: #10B981; color: #6EE7B7; }
 
-    .section-header {
-      font-size: 10px;
-      font-weight: 700;
-      color: #475569;
-      letter-spacing: 1.5px;
-      text-transform: uppercase;
-      border-bottom: 1px solid #14213d;
-      padding-bottom: 5px;
-      margin-top: 10px;
-      display: flex;
-      justify-content: space-between;
-      align-items: center;
-    }
+  .badge-row {
+    display: flex; flex-wrap: wrap; gap: 4px; margin-top: 6px;
+  }
+  .mini-badge {
+    font-size: 10px; padding: 3px 6px; border-radius: 5px;
+    background: rgba(16, 185, 129, 0.14);
+    border: 1px solid rgba(16, 185, 129, 0.4);
+    color: #6EE7B7; font-weight: 600;
+  }
+  .mini-badge.violet {
+    background: rgba(139, 92, 246, 0.16);
+    border-color: rgba(139, 92, 246, 0.45);
+    color: #DDD6FE;
+  }
 
-    /* Control widgets */
-    .preset-grid {
-      display: grid;
-      grid-template-columns: 1fr 1fr;
-      gap: 8px;
-    }
+  @media (max-width: 960px) {
+    #left-panel, #right-panel { width: 255px; top: 82px; }
+    #top-bar { max-width: calc(100vw - 260px); }
+  }
+  @media (max-width: 680px) {
+    #left-panel, #right-panel { width: calc(100vw - 24px); max-height: 44vh; top: auto; bottom: 56px; }
+    #left-panel.collapsed, #right-panel.collapsed { transform: translateY(110%); }
+    #top-bar { top: 68px; left: 12px; right: 12px; max-width: none; justify-content: flex-start; }
+  }
 
-    .btn-preset {
-      background: #0c1424;
-      border: 1px solid #1e2e4a;
-      color: #94a3b8;
-      padding: 8px 12px;
-      border-radius: 4px;
-      font-size: 12px;
-      text-align: left;
-    }
+  /* Guided Tour Floating Card */
+  #tour-card {
+    position: fixed; bottom: 62px; left: 50%; transform: translateX(-50%);
+    z-index: 35; width: min(560px, 92vw);
+    background: rgba(15, 23, 42, 0.94);
+    backdrop-filter: blur(14px);
+    border: 1px solid var(--cyan);
+    border-radius: 12px;
+    padding: 12px 16px;
+    box-shadow: 0 12px 36px rgba(0, 0, 0, 0.65), 0 0 24px rgba(79, 195, 247, 0.25);
+    display: none;
+  }
+  #tour-card.visible { display: block; }
+  .tour-head { display: flex; justify-content: space-between; align-items: center; margin-bottom: 6px; }
+  .tour-step-badge { font-size: 10px; font-weight: 800; color: var(--success); text-transform: uppercase; letter-spacing: 0.7px; }
+  .tour-title { font-size: 14px; font-weight: 800; color: var(--cyan); margin-bottom: 4px; }
+  .tour-body { font-size: 12px; line-height: 1.45; color: var(--silver); margin-bottom: 8px; }
+  .tour-io { display: grid; grid-template-columns: repeat(3, 1fr); gap: 6px; margin-bottom: 10px; }
+  .tour-io-box { background: rgba(30,41,59,0.75); border: 1px solid rgba(148,163,184,0.2); border-radius: 6px; padding: 5px 7px; font-size: 10px; }
+  .tour-io-box b { color: var(--cyan); display: block; margin-bottom: 2px; }
+  .tour-actions { display: flex; justify-content: space-between; align-items: center; gap: 8px; }
 
-    .btn-preset:hover {
-      background: #14213d;
-      color: #ffffff;
-      border-color: #3b82f6;
-    }
+  /* Project Architecture & Audit Modal */
+  #guide-modal {
+    position: fixed; inset: 0; z-index: 50;
+    background: rgba(8, 13, 25, 0.82);
+    backdrop-filter: blur(8px);
+    display: none; align-items: center; justify-content: center; padding: 16px;
+  }
+  #guide-modal.visible { display: flex; }
+  .modal-box {
+    width: min(880px, 96vw); max-height: 86vh;
+    background: #0F172A; border: 1px solid var(--cyan);
+    border-radius: 14px; padding: 18px 20px;
+    overflow-y: auto; box-shadow: 0 20px 50px rgba(0,0,0,0.75);
+  }
+  .modal-head { display: flex; justify-content: space-between; align-items: center; border-bottom: 1px solid rgba(79,195,247,0.25); padding-bottom: 10px; margin-bottom: 12px; }
+  .modal-tabs { display: flex; flex-wrap: wrap; gap: 6px; margin-bottom: 12px; }
+  .modal-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(230px, 1fr)); gap: 10px; }
+  .info-card {
+    background: rgba(30, 41, 59, 0.72);
+    border: 1px solid rgba(148, 163, 184, 0.22);
+    border-radius: 9px; padding: 10px 12px;
+  }
+  .info-card h4 { font-size: 12px; color: var(--cyan); margin-bottom: 5px; text-transform: uppercase; }
+  .info-card p, .info-card li { font-size: 11.5px; color: var(--silver); line-height: 1.45; }
+  .info-card ul { padding-left: 16px; }
 
-    .btn-preset.active {
-      background: rgba(0, 240, 255, 0.15);
-      border-color: #00f0ff;
-      color: #00f0ff;
-      box-shadow: 0 0 12px rgba(0, 240, 255, 0.15);
-    }
+  /* Multimodal Input Mini Bars */
+  .mm-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 5px; margin-bottom: 8px; }
+  .mm-bar-wrap { background: rgba(30,41,59,0.65); border: 1px solid rgba(148,163,184,0.15); border-radius: 6px; padding: 4px 6px; }
+  .mm-lbl { display: flex; justify-content: space-between; font-size: 9.5px; color: var(--muted); margin-bottom: 3px; }
+  .mm-track { height: 4px; background: #1E293B; border-radius: 3px; overflow: hidden; }
+  .mm-fill { height: 100%; background: var(--cyan); transition: width 0.25s ease; }
 
-    .slider-group {
-      display: flex;
-      flex-direction: column;
-      gap: 5px;
-    }
+  /* Strain & Control comparison */
+  .strain-row { display: flex; gap: 4px; margin-bottom: 8px; }
+  .consent-banner {
+    display: none; position: fixed; top: 68px; left: 50%; transform: translateX(-50%);
+    z-index: 34; background: rgba(239, 68, 68, 0.9); color: #fff;
+    padding: 6px 14px; border-radius: 8px; font-size: 11px; font-weight: 700;
+    box-shadow: 0 6px 18px rgba(0,0,0,0.45);
+  }
+  .consent-banner.visible { display: block; }
 
-    .slider-label {
-      display: flex;
-      justify-content: space-between;
-      font-size: 11px;
-      color: #94a3b8;
-    }
 
-    .slider-val {
-      font-family: 'JetBrains Mono', monospace;
-      color: #00f0ff;
-    }
+  /* Additional Floating HUDs (Maintenance/Calibration & Central America Hub) */
+  #hud-extra-row {
+    position: fixed; bottom: 56px; left: 324px; right: 334px; z-index: 22;
+    display: flex; gap: 8px; justify-content: center; pointer-events: none;
+  }
+  .mini-hud {
+    pointer-events: auto;
+    background: rgba(15, 23, 42, 0.86);
+    backdrop-filter: blur(10px);
+    border: 1px solid rgba(79, 195, 247, 0.32);
+    border-radius: 10px;
+    padding: 7px 11px;
+    min-width: 210px;
+    max-width: 310px;
+    box-shadow: 0 8px 24px rgba(0,0,0,0.45);
+  }
+  .mini-hud-title {
+    font-size: 9.5px; font-weight: 800; color: var(--cyan);
+    text-transform: uppercase; letter-spacing: 0.6px; margin-bottom: 4px;
+    display: flex; justify-content: space-between; align-items: center;
+  }
+  .mini-hud-body { font-size: 10.5px; color: var(--silver); line-height: 1.35; }
+  .country-grid { display: grid; grid-template-columns: repeat(2, 1fr); gap: 4px; margin-bottom: 6px; }
+  .kbd-hint { font-size: 9.5px; color: var(--muted); text-align: center; margin-top: 4px; }
+  @media (max-width: 1180px) { #hud-extra-row { display: none; } }
 
-    input[type="range"] {
-      -webkit-appearance: none;
-      width: 100%;
-      height: 4px;
-      background: #1e2e4a;
-      border-radius: 2px;
-      outline: none;
-    }
-
-    input[type="range"]::-webkit-slider-thumb {
-      -webkit-appearance: none;
-      width: 12px;
-      height: 12px;
-      border-radius: 50%;
-      background: #00f0ff;
-      cursor: pointer;
-      box-shadow: 0 0 8px rgba(0, 240, 255, 0.5);
-    }
-
-    /* Diagnostics Log Console */
-    .console-logs {
-      background: #020408;
-      border: 1px solid #14213d;
-      border-radius: 5px;
-      padding: 10px;
-      flex: 1;
-      font-family: 'JetBrains Mono', monospace;
-      font-size: 11px;
-      color: #818cf8;
-      display: flex;
-      flex-direction: column;
-      gap: 5px;
-      overflow-y: auto;
-      max-height: 180px;
-    }
-
-    .log-line {
-      display: flex;
-      gap: 8px;
-    }
-
-    .log-time {
-      color: #475569;
-    }
-
-    .log-text {
-      color: #a5b4fc;
-    }
-
-    /* Language Selection */
-    .lang-row {
-      display: flex;
-      gap: 5px;
-    }
-
-    .btn-lang {
-      background: #0c1424;
-      border: 1px solid #1e2e4a;
-      color: #64748b;
-      padding: 4px 8px;
-      font-size: 11px;
-      border-radius: 3px;
-    }
-
-    .btn-lang.active {
-      border-color: #00f0ff;
-      color: #00f0ff;
-      background: rgba(0, 240, 255, 0.08);
-    }
-
-    /* HUD overlay boxes */
-    .hud-stat-box {
-      background: rgba(12, 20, 36, 0.6);
-      border: 1px solid #14213d;
-      border-radius: 4px;
-      padding: 10px;
-      display: flex;
-      justify-content: space-between;
-      align-items: center;
-    }
-
-    .hud-stat-label {
-      font-size: 11px;
-      color: #64748b;
-    }
-
-    .hud-stat-value {
-      font-family: 'JetBrains Mono', monospace;
-      font-size: 14px;
-      font-weight: 700;
-      color: #ffffff;
-    }
-
-    .hud-stat-highlight {
-      color: #00f0ff;
-      text-shadow: 0 0 8px rgba(0, 240, 255, 0.3);
-    }
-
-    /* AR simulation viewport marker */
-    .ar-backdrop {
-      position: absolute;
-      top: 0;
-      left: 0;
-      width: 100%;
-      height: 100%;
-      background: #01ff80;
-      display: none;
-      justify-content: center;
-      align-items: center;
-      font-family: monospace;
-      color: #000;
-    }
-
-    .mode-desc-box {
-      background: #090e1a;
-      border-left: 2.5px solid #00f0ff;
-      padding: 8px 10px;
-      font-size: 11.5px;
-      color: #94a3b8;
-      line-height: 1.4;
-      border-radius: 0 4px 4px 0;
-    }
-
-    .watermark-ar {
-      position: absolute;
-      top: 15px;
-      left: 15px;
-      pointer-events: none;
-      display: flex;
-      align-items: center;
-      gap: 8px;
-      background: rgba(0,0,0,0.8);
-      border: 1px solid #00f0ff;
-      padding: 5px 10px;
-      border-radius: 3px;
-      font-family: 'JetBrains Mono', monospace;
-      font-size: 11px;
-      color: #00f0ff;
-      text-transform: uppercase;
-      letter-spacing: 1px;
-      animation: pulse 1.8s infinite;
-    }
-
-    @keyframes pulse {
-      0% { opacity: 0.65; }
-      50% { opacity: 1; }
-      100% { opacity: 0.65; }
-    }
-
-    /* Node details block */
-    .node-item {
-      display: flex;
-      justify-content: space-between;
-      align-items: center;
-      background: #0a0d17;
-      border: 1px solid #14213d;
-      padding: 8px 12px;
-      border-radius: 4px;
-      font-size: 11.5px;
-      cursor: pointer;
-    }
-
-    .node-item:hover {
-      border-color: #00f0ff;
-      background: rgba(0, 240, 255, 0.05);
-    }
-
-    .node-status-dot {
-      width: 6px;
-      height: 6px;
-      border-radius: 50%;
-      background: #3b82f6;
-      display: inline-block;
-    }
-
-    .node-status-dot.active {
-      background: #10b981;
-      box-shadow: 0 0 6px #10b981;
-    }
-
-    .node-status-dot.pulse-now {
-      background: #f43f5e;
-      box-shadow: 0 0 8px #f43f5e;
-      transform: scale(1.3);
-      transition: all 0.15s ease;
-    }
-
-    .top-notch {
-      display: flex;
-      justify-content: space-between;
-      align-items: flex-start;
-      border-bottom: 1px solid #14213d;
-      padding-bottom: 15px;
-    }
-  </style>
+</style>
 </head>
 <body>
 
-  <div class="container">
-    
-    <!-- Left panel (AFFECTIVE CONTROLS) -->
-    <div class="panel">
-      
-      <div class="top-notch">
-        <div>
-          <div class="author-title" id="lbl-author">Dr. Julio César Oporta Barrera</div>
-          <div class="brand-title" id="lbl-brand">EMOTION MINING BIOX</div>
-          <div class="system-title" id="lbl-title">Biorreactor 3D</div>
-        </div>
-      </div>
+<canvas id="glCanvas"></canvas>
+<div id="labels-layer"></div>
 
-      <div class="section-header">
-        <span id="lbl-lang-sec">IDIOMA / LANGUAGE</span>
-        <div class="lang-row">
-          <button class="btn-lang active" onclick="setLanguage('es')">ES</button>
-          <button class="btn-lang" onclick="setLanguage('en')">EN</button>
-          <button class="btn-lang" onclick="setLanguage('zh')">ZH</button>
-        </div>
-      </div>
+<!-- Top-Left Author Badge (Strictly Black Color #000000) -->
+<div id="author-badge">
+  <div id="author-name">Dr. Julio César Oporta Barrera</div>
+  <div id="project-subtitle" data-i18n="subtitle">EMOTION MINING BIOX • BIORREACTORES CON IA AFECTIVA</div>
+</div>
 
-      <div class="section-header">
-        <span id="lbl-control-sec">PANEL DE CONTROL AFECTIVO</span>
-      </div>
+<!-- Top-Right Controls -->
+<div id="top-bar">
+  <div class="glass-pill">
+    <button class="btn active" id="lang-es">ES</button>
+    <button class="btn" id="lang-en">EN</button>
+    <button class="btn" id="lang-zh">中文</button>
+  </div>
+  <div class="glass-pill">
+    <button class="btn active" id="btn-play" data-i18n="simRunning">Simulación: ON</button>
+    <button class="btn" id="btn-audio" data-i18n="audioOff">Audio: OFF</button>
+    <button class="btn active" id="btn-labels" data-i18n="labelsOn">Etiquetas 3D</button>
+  </div>
+  <div class="glass-pill">
+    <button class="btn btn-highlight" id="btn-tour" data-i18n="btnTour">Recorrido Guiado</button>
+    <button class="btn" id="btn-guide" data-i18n="btnGuide">Guía del Proyecto</button>
+  </div>
+  <div class="glass-pill">
+    <button class="btn active" id="btn-toggle-left" data-i18n="panelControls">Simulador</button>
+    <button class="btn active" id="btn-toggle-right" data-i18n="panelHud">HUD Táctico</button>
+  </div>
+</div>
+<div id="consent-banner" class="consent-banner" data-i18n="consentPausedMsg">Interacción emocional pausada por consentimiento informado del operador.</div>
 
-      <div class="preset-grid">
-        <button class="btn-preset active" id="btn-pre-calm" onclick="selectEmotion('calm')">Calma</button>
-        <button class="btn-preset" id="btn-pre-joy" onclick="selectEmotion('joy')">Alegría</button>
-        <button class="btn-preset" id="btn-pre-sad" onclick="selectEmotion('sadness')">Tristeza</button>
-        <button class="btn-preset" id="btn-pre-ang" onclick="selectEmotion('anger')">Ira</button>
-      </div>
-
-      <div class="slider-group">
-        <div class="slider-label">
-          <span id="lbl-pad-p">Placer (Pleasure)</span>
-          <span class="slider-val" id="val-pad-p">0.8</span>
-        </div>
-        <input type="range" min="-1" max="1" step="0.1" value="0.8" id="sli-pad-p" oninput="updatePAD()">
-      </div>
-
-      <div class="slider-group">
-        <div class="slider-label">
-          <span id="lbl-pad-a">Activación (Arousal)</span>
-          <span class="slider-val" id="val-pad-a">-0.4</span>
-        </div>
-        <input type="range" min="-1" max="1" step="0.1" value="-0.4" id="sli-pad-a" oninput="updatePAD()">
-      </div>
-
-      <div class="slider-group">
-        <div class="slider-label">
-          <span id="lbl-pad-d">Dominio (Dominance)</span>
-          <span class="slider-val" id="val-pad-d">0.6</span>
-        </div>
-        <input type="range" min="-1" max="1" step="0.1" value="0.6" id="sli-pad-d" oninput="updatePAD()">
-      </div>
-
-      <div class="hud-stat-box">
-        <div class="hud-stat-label" id="lbl-hud-freq">Asoc. Freq</div>
-        <div class="hud-stat-value hud-stat-highlight" id="val-hud-freq">600 Hz</div>
-      </div>
-
-      <div class="hud-stat-box" style="flex-direction: column; align-items: flex-start; gap: 5px;">
-        <div class="hud-stat-label" id="lbl-hud-pathway">Ruta Metabólica</div>
-        <div class="hud-stat-value" id="val-hud-pathway" style="font-size: 11.5px; color: #a5b4fc;">Calma -> Generación de enzimas regenerativas</div>
-      </div>
-
-      <div class="hud-stat-box" style="flex-direction: column; align-items: flex-start; gap: 5px;">
-        <div class="hud-stat-label" id="lbl-hud-compound">Compuesto Generado</div>
-        <div class="hud-stat-value" id="val-hud-compound" style="font-size: 11.5px; color: #34d399;">Lipasas, Proteasas</div>
-      </div>
-
-      <div class="section-header">
-        <span id="lbl-diagnostic-sec">DIAGNÓSTICOS (RL Q-LEARNING)</span>
-      </div>
-
-      <div class="console-logs" id="console-logs">
-        <!-- Log items dynamically injected -->
-      </div>
-
-    </div>
-
-    <!-- Central Viewport (3D INTERACTIVE VIEWPORT) -->
-    <div class="viewport-outer">
-      
-      <!-- Artificial AR Camera backdrop simulator -->
-      <div class="ar-backdrop" id="ar-backdrop">
-        <!-- Generates canvas cell simulation patterns to simulate cell cameras -->
-      </div>
-
-      {true && <div class="watermark-ar" id="watermark-ar-lbl" style="display: none;">
-        <span style="display:inline-block; width:8px; height:8px; border-radius:50%; background:#ef4444; margin-right:5px;"></span>
-        AR HOLOGRAPHIC SYSTEM ON TABLE
-      </div>}
-
-      <div class="canvas-container" id="canvas-container">
-        <canvas id="gl-canvas"></canvas>
-      </div>
-
-    </div>
-
-    <!-- Right panel (BIOLOGY & HARDWARE SIMULATION) -->
-    <div class="panel panel-right">
-      
-      <div class="section-header">
-        <span id="lbl-mode-sec">MODOS OPERATIVOS DEL SISTEMA</span>
-      </div>
-
-      <select id="sel-operational" onchange="changeOperationalMode()" style="background: #010612; border: 1px solid #14213d; color: #fff; padding: 8px 12px; border-radius: 4px; outline: none; font-size:12px;">
-        <option value="pharma">Medicinal / Biofarma</option>
-        <option value="remediation">Biorremediación Ambiental</option>
-        <option value="agri">Agrobiotectología Inteligente</option>
-        <option value="bioart">Bioarte Interactivo</option>
-      </select>
-
-      <div class="mode-desc-box" id="mode-desc-lbl">
-        Farmacéutico / Nutracéutico: Optimiza la síntesis de enzimas regeneratividades como respuesta a calma.
-      </div>
-
-      <div class="section-header">
-        <span id="lbl-biology-sec">BIOMECÁNICA & FÍSICA MODULAR</span>
-      </div>
-
-      <div class="slider-group">
-        <div class="slider-label">
-          <span id="lbl-sli-vis">Viscosidad del Medio</span>
-          <span class="slider-val" id="val-sli-vis">35%</span>
-        </div>
-        <input type="range" min="1" max="100" value="35" id="sli-vis" oninput="updateSliders()">
-      </div>
-
-      <div class="slider-group">
-        <div class="slider-label">
-          <span id="lbl-sli-freq">Frecuencia Vibración (Voxel)</span>
-          <span class="slider-val" id="val-sli-freq">1200 Hz</span>
-        </div>
-        <input type="range" min="100" max="3000" step="50" value="1200" id="sli-freq" oninput="updateSliders()">
-      </div>
-
-      <div class="slider-group">
-        <div class="slider-label">
-          <span id="lbl-sli-mem">Permeabilidad Luminal</span>
-          <span class="slider-val" id="val-sli-mem">80%</span>
-        </div>
-        <input type="range" min="1" max="100" value="80" id="sli-mem" oninput="updateSliders()">
-      </div>
-
-      <!-- NEW MODULE: STANDALONE ACTIVE SHIELDS CONTROLLER -->
-      <div class="section-header">
-        <span id="lbl-shields-sec" style="color: #00f0ff;">ESCUDOS DE FÍSICA MODULAR ACTIVA</span>
-      </div>
-      <div style="display: flex; flex-direction: column; gap: 6px;">
-        <div class="node-item" onclick="toggleOfflineShield(0)" style="justify-content: space-between;">
-          <span id="lbl-shield-1">SHIELD I: Estabilización de Presión</span>
-          <span class="node-status-dot active" id="status-shield-1" style="background:#10b981; box-shadow:0 0 6px #10b981;"></span>
-        </div>
-        <div class="node-item" onclick="toggleOfflineShield(1)" style="justify-content: space-between;">
-          <span id="lbl-shield-2">SHIELD II: Contención Magneto-Reo</span>
-          <span class="node-status-dot active" id="status-shield-2" style="background:#10b981; box-shadow:0 0 6px #10b981;"></span>
-        </div>
-        <div class="node-item" onclick="toggleOfflineShield(2)" style="justify-content: space-between;">
-          <span id="lbl-shield-3">SHIELD III: Detector Láser CRISPR</span>
-          <span class="node-status-dot active" id="status-shield-3" style="background:#10b981; box-shadow:0 0 6px #10b981;"></span>
-        </div>
-      </div>
-
-      <!-- NEW MODULE: STANDALONE HYBRID GRID ENERGY CORE -->
-      <div class="section-header">
-        <span id="lbl-energy-sec" style="color: #eab308;">SISTEMA DE ENERGÍA HÍBRIDA BIOMECÁNICA</span>
-      </div>
-      <div style="background: rgba(12,20,36,0.6); border: 1px solid #14213d; padding: 12px; border-radius: 4px; display: flex; flex-direction: column; gap: 8px;">
-        <div style="display:flex; justify-content:space-between; font-size: 11px;">
-          <span style="color:#64748b;">BATTERY CAPACITANCE:</span>
-          <span id="lbl-offline-battery" style="color:#10b981; font-weight:bold; font-family:monospace;">94%</span>
-        </div>
-        <div style="width:100%; bg:#1e2e4a; height:5px; border-radius:2px; background:#1e2e4a; overflow:hidden;">
-          <div id="bar-offline-battery" style="background:#10b981; height:100%; width:94%; transition:all 0.5s;"></div>
-        </div>
-        <div style="display:grid; grid-template-columns:1fr 1fr; gap:6px; font-size:9x; font-family:monospace;">
-          <div style="background:#020408; padding:5px; border-radius:3px; border:1px solid #14213d;">
-            <span style="color:#475569; display:block; font-size:8px;">ACOUSTIC CONV:</span>
-            <span style="color:#00f0ff; font-weight:bold;">82%</span>
-          </div>
-          <div style="background:#020408; padding:5px; border-radius:3px; border:1px solid #14213d;">
-            <span style="color:#475569; display:block; font-size:8px;">METABOLIC ATP:</span>
-            <span id="lbl-offline-atp" style="color:#818cf8; font-weight:bold;">78%</span>
-          </div>
-        </div>
-        <button onclick="toggleOfflineStorm()" id="btn-offline-storm" style="width:100%; padding:6px; background:rgba(16,185,129,0.15); border:1px solid #10b981; color:#10b981; border-radius:4px; font-size:10px; font-weight:bold; font-family:monospace; margin-top:4px;">
-          STORM MODE ACTIVE
-        </button>
-      </div>
-
-      <div class="section-header">
-        <span id="lbl-swarm-sec">INTELIGENCIA DE ENJAMBRE (SWARM AI)</span>
-      </div>
-
-      <div class="slider-group">
-        <div class="slider-label">
-          <span id="lbl-sli-count">Población Bactocitótica</span>
-          <span class="slider-val" id="val-sli-count">45</span>
-        </div>
-        <input type="range" min="10" max="100" value="45" id="sli-count" oninput="updateSliders()">
-      </div>
-
-      <div class="slider-group">
-        <div class="slider-label">
-          <span id="lbl-sli-cohesion">Cohesión de Enjambre</span>
-          <span class="slider-val" id="val-sli-cohesion">60%</span>
-        </div>
-        <input type="range" min="0" max="100" value="60" id="sli-cohesion" oninput="updateSliders()">
-      </div>
-
-      <div class="section-header">
-        <span id="lbl-nodes-sec">AI REDOX NODE SYSTEM</span>
-      </div>
-
-      <div style="display: flex; flex-direction: column; gap: 8px;">
-        <div class="node-item" onclick="triggerNodePulse('1'); selectNodeOffline('1')" id="node-box-1">
-          <span id="node-lbl-1">Operador Humano</span>
-          <div style="display:flex; align-items:center; gap:8px;">
-            <span class="node-status-dot active" id="dot-node-1"></span>
-          </div>
-        </div>
-        <div class="node-item" onclick="triggerNodePulse('2'); selectNodeOffline('2')" id="node-box-2">
-          <span id="node-lbl-2">Decodificador Afectivo IA</span>
-          <div style="display:flex; align-items:center; gap:8px;">
-            <span class="node-status-dot active" id="dot-node-2"></span>
-          </div>
-        </div>
-        <div class="node-item" onclick="triggerNodePulse('3'); selectNodeOffline('3')" id="node-box-3">
-          <span id="node-lbl-3">Transductor Acústico</span>
-          <div style="display:flex; align-items:center; gap:8px;">
-            <span class="node-status-dot active" id="dot-node-3"></span>
-          </div>
-        </div>
-        <div class="node-item" onclick="triggerNodePulse('4'); selectNodeOffline('4')" id="node-box-4">
-          <span id="node-lbl-4">Receptores TRPA1</span>
-          <div style="display:flex; align-items:center; gap:8px;">
-            <span class="node-status-dot active" id="dot-node-4"></span>
-          </div>
-        </div>
-        <div class="node-item" onclick="triggerNodePulse('5'); selectNodeOffline('5')" id="node-box-5">
-          <span id="node-lbl-5">Cascada Intracelular</span>
-          <div style="display:flex; align-items:center; gap:8px;">
-            <span class="node-status-dot active" id="dot-node-5"></span>
-          </div>
-        </div>
-        <div class="node-item" onclick="triggerNodePulse('6'); selectNodeOffline('6')" id="node-box-6">
-          <span id="node-lbl-6">Compuesto Bioactivo Patentado</span>
-          <div style="display:flex; align-items:center; gap:8px;">
-            <span class="node-status-dot active" id="dot-node-6"></span>
-          </div>
-        </div>
-      </div>
-
-      <div class="section-header">
-        <span id="lbl-display-sec">AR & SHADERS AVANZADOS</span>
-      </div>
-
-      <div style="display: flex; flex-direction: column; gap: 8px; font-size:12px;">
-        <label style="display:flex; align-items:center; gap:8px; cursor:pointer;">
-          <input type="checkbox" checked id="chk-grid" onchange="updateShaders()">
-          <span id="lbl-chk-grid">Rejilla Holográfica 3D</span>
-        </label>
-        <label style="display:flex; align-items:center; gap:8px; cursor:pointer;">
-          <input type="checkbox" checked id="chk-bloom" onchange="updateShaders()">
-          <span id="lbl-chk-bloom">Brillo Neón Cinematográfico</span>
-        </label>
-        <label style="display:flex; align-items:center; gap:8px; cursor:pointer;">
-          <input type="checkbox" id="chk-ar" onchange="toggleARMode()">
-          <span id="lbl-chk-ar" style="color: #00f0ff; font-weight:bold;">Visualizar en Realidad Aumentada</span>
-        </label>
-      </div>
-
-    </div>
-
+<!-- Left Simulator Panel -->
+<aside id="left-panel">
+  <div class="sec-title">
+    <span data-i18n="secMode">Modo Operativo</span>
+    <span style="color:var(--success);font-size:10px;">TRL 4–6</span>
+  </div>
+  <div class="grid-2" style="margin-bottom:8px;">
+    <button class="btn active mode-btn" data-mode="pharma" data-i18n="modePharma">Farmacéutica</button>
+    <button class="btn mode-btn" data-mode="biorem" data-i18n="modeBiorem">Biorremediación</button>
+    <button class="btn mode-btn" data-mode="agri" data-i18n="modeAgri">Agricultura</button>
+    <button class="btn mode-btn" data-mode="bioart" data-i18n="modeBioart">BioArte / Terapia</button>
   </div>
 
-  <!-- Client-side Interactive Logic Script -->
-  <script>
-    // Translating tables
-    const dictionary = {
-      es: {
-        author: "Dr. Julio César Oporta Barrera",
-        brand: "EMOTION MINING BIOX",
-        title: "Biorreactor 3D",
-        langSec: "IDIOMA / LANGUAGE",
-        controlSec: "PANEL DE CONTROL AFECTIVO",
-        diagnosticSec: "DIAGNÓSTICOS (RL Q-LEARNING)",
-        modeSec: "MODOS OPERATIVOS DEL SISTEMA",
-        biologySec: "BIOMECÁNICA & FÍSICA MODULAR",
-        swarmSec: "INTELIGENCIA DE ENJAMBRE (SWARM AI)",
-        nodesSec: "AI REDOX NODE SYSTEM",
-        displaySec: "AR & SHADERS AVANZADOS",
-        calm: "Calma",
-        joy: "Alegría",
-        sadness: "Tristeza",
-        anger: "Ira",
-        padP: "Placer (Pleasure)",
-        padA: "Activación (Arousal)",
-        padD: "Dominio (Dominance)",
-        hudFreq: "Asoc. Freq",
-        hudPathway: "Ruta Metabólica",
-        hudCompound: "Compuesto Generado",
-        sliVis: "Viscosidad del Medio",
-        sliFreq: "Frecuencia Vibración (Voxel)",
-        sliMem: "Permeabilidad Luminal",
-        sliCount: "Población Bactocitótica",
-        sliCohesion: "Cohesión de Enjambre",
-        node1: "Operador Humano (Voz)",
-        node2: "Decodificador Afectivo IA",
-        node3: "Transductor de Sonido",
-        node4: "Receptores TRPA1 Sintéticos",
-        chkGrid: "Rejilla Holográfica 3D",
-        chkBloom: "Brillo Neón Cinematográfico",
-        chkAr: "Proyectar sobre mi Mesa (Realidad Aumentada)",
-        modePharma: "Medicinal / Biofarma",
-        modeRemediation: "Biorremediación Ambiental",
-        modeAgri: "Agrobiotecnología",
-        modeBioart: "Bioarte Interactivo",
-        modePharmaDesc: "Medicinal: estimula la síntesis de enzimas de cicatrización acelerada y antioxidantes naturales (glutatión y catalasa) en respuesta a frecuencias sinusoidales de gracia y sosiego (Calma).",
-        modeRemediationDesc: "Biorremediación: estimula la transcripción de operones bacterianos para ingerir hidrocarburos y atrapar plomo modulados por voces alarmadas de urgencia.",
-        modeAgriDesc: "Agroecológico: secreta factores bioquímicos de biofertilizantes fúngicos al simular ondas de susurro, cuidado y mimos campestres.",
-        modeBioartDesc: "Bioarte: canaliza las variaciones espectrales de tonos e intenciones directamente en cambios de color (pigmentos bioluminiscentes) para crear arte molecular."
-      },
-      en: {
-        author: "Dr. Julio Cesar Oporta Barrera",
-        brand: "EMOTION MINING BIOX",
-        title: "3D Bioreactor",
-        langSec: "LANGUAGE / IDIOMA",
-        controlSec: "AFFECTIVE CONTROL PANEL",
-        diagnosticSec: "DIAGNOSTICS (RL Q-LEARNING)",
-        modeSec: "SYSTEM OPERATIONAL MODES",
-        biologySec: "BIOMECHANICS & MODULAR PHYSICS",
-        swarmSec: "SWARM AI INTELLECT",
-        nodesSec: "AI REDOX NODE SYSTEM",
-        displaySec: "AR & SHADERS",
-        calm: "Calm",
-        joy: "Joy",
-        sadness: "Sadness",
-        anger: "Anger",
-        padP: "Pleasure",
-        padA: "Arousal",
-        padD: "Dominance",
-        hudFreq: "Assoc. Freq",
-        hudPathway: "Metabolic Path",
-        hudCompound: "Synthesized Output",
-        sliVis: "Fluid Viscosity",
-        sliFreq: "Acoustic Hertz (Voxel)",
-        sliMem: "Membrane Pore Flux",
-        sliCount: "Bactocell Population",
-        sliCohesion: "Swarm Alignment Cohesion",
-        node1: "Human Operator (Vocal)",
-        node2: "Affective AI Decoder",
-        node3: "Acoustic Transducer Cap",
-        node4: "Synthetic TRPA1 Receptors",
-        chkGrid: "Holographic 3D Grid Guide",
-        chkBloom: "Cinematic Neon Aura",
-        chkAr: "Project on my Workbench (AR Mode)",
-        modePharma: "Bio-Pharmaceutical Mode",
-        modeRemediation: "Tactical Bioremediation",
-        modeAgri: "Smart Agro-Biotech Mode",
-        modeBioart: "Interactive Molecular Bioart",
-        modePharmaDesc: "Bio-Pharmaceutical: Amplifies expression of antioxidant proteins and healing enzymes when matching soft calming hums.",
-        modeRemediationDesc: "Bioremediation: Commands synthetically engineered bacteria to extract toxic heavy metals and digest crude oil under vocal emergency tones.",
-        modeAgriDesc: "Agro-Biotechnology: Triggers biofertilizer growth promoters using harmonic acoustic signals of care and organic prosperity.",
-        modeBioartDesc: "Bioart Focus: Links chromatophore cellular expansion directly with vocal spectral metrics to paint responsive bioluminescent colors."
-      },
-      zh: {
-        author: "Julio César Oporta Barrera 博士",
-        brand: "EMOTION MINING BIOX",
-        title: "全息3D生命反应器",
-        langSec: "选择语言 / LANGUAGE",
-        controlSec: "情感输入解析中枢",
-        diagnosticSec: "强化学习神经网络遥测",
-        modeSec: "生化工作模式调节",
-        biologySec: "生物力学模块与膜物理",
-        swarmSec: "群落智能 (SWARM AI)",
-        nodesSec: "全息生化互联节点",
-        displaySec: "高级着色器与AR漫游",
-        calm: "深思平静",
-        joy: "喜悦澎湃",
-        sadness: "低沉忧郁",
-        anger: "焦急警惕",
-        padP: "愉悦度 (Pleasure)",
-        padA: "激活度 (Arousal)",
-        padD: "支配度 (Dominance)",
-        hudFreq: "声压谐振点",
-        hudPathway: "靶向传导通路",
-        hudCompound: "目标产出化合物",
-        sliVis: "胶质粘稠通量",
-        sliFreq: "声学电磁谐振 (Voxel)",
-        sliMem: "膜脂通道开放率",
-        sliCount: "在轨工程菌存活量",
-        sliCohesion: "群落协作共振力",
-        node1: "人类声纹波谱",
-        node2: "AI 多维翻译系统",
-        node3: "压电声波定向激射器",
-        node4: "听觉敏感修饰蛋白",
-        chkGrid: "3D全息定位十字线",
-        chkBloom: "电影级炫光漫反射",
-        chkAr: "将立体投影覆盖到桌面(AR)",
-        modePharma: "制药与健康科研模式",
-        modeRemediation: "生态战术去碳修复",
-        modeAgri: "复合机智生物农业",
-        modeBioart: "交互感官分子艺术",
-        modePharmaDesc: "制药模式: 接收到平静舒缓的声音信号时，细菌高效分泌自然界的抗氧化能手还原型谷胱甘肽。",
-        modeRemediationDesc: "去碳生物修复: 紧急急促情绪激励下，工程大肠杆菌以 1.5 倍速吞噬石油并锁止有害重金属元素。",
-        modeAgriDesc: "复合农业模式: 模拟低频呵护的春雨音频，靶向诱导农田活性菌增值分泌作物强力防御素。",
-        modeBioartDesc: "分子艺术模式: 将人声音律的每一次顿挫与颤抖，精细转化为生物荧光多波长的渐变演色艺术。"
+  <div class="sec-title" data-i18n="secEmotion">Estados Dinámicos (Emoción → Bioquímica)</div>
+  <div class="grid-2" style="margin-bottom:8px;">
+    <button class="btn active emo-btn" data-emo="joy" data-i18n="emoJoy">Alegría (1200 Hz)</button>
+    <button class="btn emo-btn" data-emo="calm" data-i18n="emoCalm">Calma (528 Hz)</button>
+    <button class="btn emo-btn" data-emo="sad" data-i18n="emoSad">Tristeza (600 Hz)</button>
+    <button class="btn emo-btn" data-emo="euphoria" data-i18n="emoEuphoria">Euforia (1800 Hz)</button>
+  </div>
+  <div class="grid-2" style="margin-bottom:8px;">
+    <button class="btn emo-btn" data-emo="alert" data-i18n="emoAlert">Alerta / Protección (2400 Hz)</button>
+    <button class="btn emo-btn" data-emo="gratitude" data-i18n="emoGratitude">Gratitud (963 Hz)</button>
+  </div>
+
+  <div class="ctrl-row">
+    <div class="ctrl-label"><span data-i18n="padP">Placer (P)</span><span class="ctrl-val" id="val-p">0.88</span></div>
+    <input type="range" id="rng-p" min="0" max="1" step="0.01" value="0.88">
+  </div>
+  <div class="ctrl-row">
+    <div class="ctrl-label"><span data-i18n="padA">Activación (A)</span><span class="ctrl-val" id="val-a">0.72</span></div>
+    <input type="range" id="rng-a" min="0" max="1" step="0.01" value="0.72">
+  </div>
+  <div class="ctrl-row">
+    <div class="ctrl-label"><span data-i18n="padD">Dominancia (D)</span><span class="ctrl-val" id="val-d">0.68</span></div>
+    <input type="range" id="rng-d" min="0" max="1" step="0.01" value="0.68">
+  </div>
+
+  <div class="sec-title" data-i18n="secStrain">Cepa Huésped (Biología Sintética)</div>
+  <div class="strain-row">
+    <button class="btn active strain-btn" data-strain="ecoli" style="flex:1;font-size:10px;">E. coli</button>
+    <button class="btn strain-btn" data-strain="bsubtilis" style="flex:1;font-size:10px;">B. subtilis</button>
+    <button class="btn strain-btn" data-strain="pputida" style="flex:1;font-size:10px;">P. putida</button>
+  </div>
+
+  <div class="sec-title" data-i18n="secBiomech">Biomecánica y Física Modular</div>
+  <div class="ctrl-row">
+    <div class="ctrl-label"><span data-i18n="ctrlExplode">Despiece Modular 3D</span><span class="ctrl-val" id="val-explode">0%</span></div>
+    <input type="range" id="rng-explode" min="0" max="1" step="0.01" value="0">
+  </div>
+  <div class="ctrl-row">
+    <div class="ctrl-label"><span data-i18n="ctrlRpm">Agitación / Flujo (RPM)</span><span class="ctrl-val" id="val-rpm">180</span></div>
+    <input type="range" id="rng-rpm" min="30" max="400" step="5" value="180">
+  </div>
+  <div class="ctrl-row">
+    <div class="ctrl-label"><span data-i18n="ctrlAmp">Amplitud Piezoeléctrica</span><span class="ctrl-val" id="val-amp">75%</span></div>
+    <input type="range" id="rng-amp" min="10" max="100" step="1" value="75">
+  </div>
+
+  <div class="sec-title" data-i18n="secSwarm">IA de Enjambre &amp; Energía Híbrida</div>
+  <div class="ctrl-row">
+    <div class="ctrl-label"><span data-i18n="ctrlSwarm">Nodos IA Enjambre</span><span class="ctrl-val" id="val-swarm">120</span></div>
+    <input type="range" id="rng-swarm" min="30" max="240" step="10" value="120">
+  </div>
+  <div class="ctrl-row">
+    <div class="ctrl-label"><span data-i18n="ctrlRl">Tasa Aprendizaje RL (η)</span><span class="ctrl-val" id="val-rl">0.25</span></div>
+    <input type="range" id="rng-rl" min="0.05" max="0.95" step="0.05" value="0.25">
+  </div>
+  <div class="grid-2" style="margin-bottom:6px;">
+    <button class="btn btn-success active" id="btn-hybrid" data-i18n="hybridOn">Energía Híbrida: ON</button>
+    <button class="btn btn-highlight active" id="btn-rl-auto" data-i18n="rlAutoOn">RL Adaptativo: ON</button>
+  </div>
+
+  <div class="sec-title" data-i18n="secShaders">Shaders Avanzados e Iluminación</div>
+  <div class="grid-2">
+    <button class="btn active shader-btn" data-shader="0" data-i18n="shTitanium">Titanio PBR</button>
+    <button class="btn shader-btn" data-shader="1" data-i18n="shXray">Bio-Fluorescencia</button>
+    <button class="btn shader-btn" data-shader="2" data-i18n="shAcoustic">Campo Acústico</button>
+    <button class="btn shader-btn" data-shader="3" data-i18n="shWire">Plano Táctico</button>
+  </div>
+  <div class="sec-title" data-i18n="secMini">Escala / Miniaturización (Secc. 9.2)</div>
+  <div class="strain-row">
+    <button class="btn active scale-btn" data-scale="1.0" style="flex:1;font-size:10px;" data-i18n="scMacro">1000 mL</button>
+    <button class="btn scale-btn" data-scale="0.72" style="flex:1;font-size:10px;" data-i18n="scMicro">250 mL</button>
+    <button class="btn scale-btn" data-scale="0.48" style="flex:1;font-size:10px;" data-i18n="scWear">Wearable</button>
+  </div>
+
+  <div class="sec-title" data-i18n="secCalib">Calibración &amp; Estabilidad (Secc. 5.4)</div>
+  <div class="ctrl-row">
+    <div class="ctrl-label"><span data-i18n="ctrlCycles">Ciclos Operativos</span><span class="ctrl-val" id="val-cycles">8 / 30</span></div>
+    <input type="range" id="rng-cycles" min="1" max="30" step="1" value="8">
+  </div>
+  <button class="btn btn-success" id="btn-calib-fix" style="width:100%;margin-bottom:8px;" data-i18n="btnCalibFix">Calibrar 50h + CRISPR Fix</button>
+
+  <div class="sec-title" data-i18n="secRegion">Articulación Centroamérica (7 Países)</div>
+  <div class="country-grid">
+    <button class="btn active reg-btn" data-reg="ni" style="font-size:10px;">Nicaragua</button>
+    <button class="btn reg-btn" data-reg="sv" style="font-size:10px;">San Salvador</button>
+    <button class="btn reg-btn" data-reg="gt" style="font-size:10px;">Guatemala</button>
+    <button class="btn reg-btn" data-reg="cr" style="font-size:10px;">Costa Rica</button>
+    <button class="btn reg-btn" data-reg="hn" style="font-size:10px;">Honduras</button>
+    <button class="btn reg-btn" data-reg="pa" style="font-size:10px;">Panamá</button>
+  </div>
+  <button class="btn reg-btn" data-reg="bz" style="width:100%;margin-bottom:8px;font-size:10px;">Belice</button>
+
+  <div class="sec-title" data-i18n="secEthicsCtrl">Ética y Validación Experimental</div>
+  <div class="grid-2">
+    <button class="btn btn-success active" id="btn-consent" data-i18n="consentOn">Consentimiento: ON</button>
+    <button class="btn" id="btn-control-cmp" data-i18n="ctrlCmpOff">Control Sin Estímulo</button>
+  </div>
+  <div class="kbd-hint" data-i18n="kbdHint">Atajos: Espacio (Pausa) • 1-6 (Estados) • E (Despiece) • R (Reset)</div>
+</aside>
+
+<!-- Right Tactical HUD Panel -->
+<aside id="right-panel">
+  <div class="sec-title" data-i18n="hudSpectrum">Osciloscopio Bioacústico</div>
+  <canvas id="waveCanvas" width="284" height="78"></canvas>
+
+  <div class="sec-title" data-i18n="hudTelemetry">Telemetría del Núcleo Trinario</div>
+  <div class="kpi-grid">
+    <div class="kpi-card">
+      <div class="kpi-name" data-i18n="kpiFreq">Frecuencia</div>
+      <div class="kpi-num cyan" id="kpi-freq">1200 Hz</div>
+    </div>
+    <div class="kpi-card">
+      <div class="kpi-name" data-i18n="kpiYield">Eficiencia Bioq.</div>
+      <div class="kpi-num green" id="kpi-yield">+34.2%</div>
+    </div>
+    <div class="kpi-card">
+      <div class="kpi-name" data-i18n="kpiMetabolic">Activación M(E)</div>
+      <div class="kpi-num violet" id="kpi-m">0.78</div>
+    </div>
+    <div class="kpi-card">
+      <div class="kpi-name" data-i18n="kpiReward">Recompensa RL</div>
+      <div class="kpi-num green" id="kpi-rl">0.91</div>
+    </div>
+    <div class="kpi-card">
+      <div class="kpi-name" data-i18n="kpiBio">pH / Temp / O₂</div>
+      <div class="kpi-num" id="kpi-bio" style="font-size:12px;">7.12 | 37.0°C | 86%</div>
+    </div>
+    <div class="kpi-card">
+      <div class="kpi-name" data-i18n="kpiEnergy">Energía Híbrida</div>
+      <div class="kpi-num cyan" id="kpi-energy">4.82 kW</div>
+    </div>
+  </div>
+
+  <div class="sec-title" data-i18n="hudMultimodal">Adquisición Multimodal &amp; Cascada</div>
+  <div class="mm-grid">
+    <div class="mm-bar-wrap">
+      <div class="mm-lbl"><span data-i18n="mmVoice">Voz (MFCC)</span><span id="mm-v-val">84%</span></div>
+      <div class="mm-track"><div class="mm-fill" id="mm-v-bar" style="width:84%"></div></div>
+    </div>
+    <div class="mm-bar-wrap">
+      <div class="mm-lbl"><span data-i18n="mmFace">Microgestos</span><span id="mm-f-val">72%</span></div>
+      <div class="mm-track"><div class="mm-fill" id="mm-f-bar" style="width:72%;background:var(--highlight)"></div></div>
+    </div>
+    <div class="mm-bar-wrap">
+      <div class="mm-lbl"><span data-i18n="mmPhys">Fisiología</span><span id="mm-p-val">68%</span></div>
+      <div class="mm-track"><div class="mm-fill" id="mm-p-bar" style="width:68%;background:var(--success)"></div></div>
+    </div>
+    <div class="mm-bar-wrap">
+      <div class="mm-lbl"><span data-i18n="mmCascade">Ca²⁺/cAMP/IP₃</span><span id="mm-c-val">89%</span></div>
+      <div class="mm-track"><div class="mm-fill" id="mm-c-bar" style="width:89%;background:#F59E0B"></div></div>
+    </div>
+  </div>
+
+  <div class="sec-title" data-i18n="hudPathway">Ruta Metabólica Activa</div>
+  <div class="kpi-card" style="margin-bottom:8px;">
+    <div class="kpi-name" data-i18n="kpiTarget">Producto Bioquímico</div>
+    <div class="kpi-num green" id="kpi-product" style="font-size:13px;">Glutatión &amp; Catalasa (Antioxidantes)</div>
+    <div style="font-size:10px;color:var(--muted);margin-top:3px;" id="kpi-strain">E. coli (CRISPR-Cas9 • TRPA1 + Piezo1)</div>
+    <div style="font-size:10px;color:var(--cyan);margin-top:2px;" id="kpi-pattern">Patrón: sinusoidal • Q(S,A)=0.88 • RT-qPCR: 2.4×</div>
+  </div>
+
+  <div class="sec-title" data-i18n="hudFlow">Flujo del Proceso (Núcleo Trinario)</div>
+  <div class="pipeline" id="pipeline">
+    <div class="pipe-step active" data-step="0"><span class="pipe-dot"></span><span data-i18n="flow1">1. Captura Multimodal (Voz / Gesto)</span></div>
+    <div class="pipe-step" data-step="1"><span class="pipe-dot"></span><span data-i18n="flow2">2. Análisis IA Afectiva (CNN/Transformer)</span></div>
+    <div class="pipe-step" data-step="2"><span class="pipe-dot"></span><span data-i18n="flow3">3. Traducción Emoción–Bioquímica</span></div>
+    <div class="pipe-step" data-step="3"><span class="pipe-dot"></span><span data-i18n="flow4">4. Transmisión Piezoeléctrica (300–3000 Hz)</span></div>
+    <div class="pipe-step" data-step="4"><span class="pipe-dot"></span><span data-i18n="flow5">5. Respuesta Biológica (Receptor Auditivo)</span></div>
+    <div class="pipe-step" data-step="5"><span class="pipe-dot"></span><span data-i18n="flow6">6. Aprendizaje &amp; Retroalimentación (RL)</span></div>
+  </div>
+
+  <div class="sec-title" data-i18n="hudGov">Bioseguridad y Gobernanza</div>
+  <div class="badge-row">
+    <span class="mini-badge">BSL-1 / BSL-2</span>
+    <span class="mini-badge" id="badge-gen">Gen. 98.4%</span>
+    <span class="mini-badge violet" data-i18n="govConsent">Consentimiento Activo</span>
+    <span class="mini-badge violet" data-i18n="govXai">XAI Auditable</span>
+  </div>
+</aside>
+
+<!-- Bottom Camera Presets -->
+<div id="bottom-bar">
+  <button class="btn active cam-btn" data-cam="campus" data-i18n="camCampus">Campus Completo</button>
+  <button class="btn cam-btn" data-cam="core" data-i18n="camCore">Núcleo Trinario</button>
+  <button class="btn cam-btn" data-cam="human" data-i18n="camHuman">Capa Humana</button>
+  <button class="btn cam-btn" data-cam="bio" data-i18n="camBio">Capa Biológica</button>
+  <button class="btn cam-btn" data-cam="labs" data-i18n="camLabs">Labs y Oficinas</button>
+  <button class="btn active" id="btn-orbit" data-i18n="autoOrbit">Auto-Órbita: ON</button>
+  <button class="btn" id="btn-reset" data-i18n="resetCam">Reiniciar</button>
+</div>
+
+
+<!-- Additional Tactical HUDs -->
+<div id="hud-extra-row">
+  <div class="mini-hud">
+    <div class="mini-hud-title">
+      <span data-i18n="hud2Title">HUD MANTENIMIENTO &amp; CRISPR</span>
+      <span id="hud2-status" style="color:var(--success);">OK</span>
+    </div>
+    <div class="mini-hud-body" id="hud2-body">Calibración 50h: 12h rest. • Limpieza 72h: OK • Estabilidad: 98.4%</div>
+  </div>
+  <div class="mini-hud">
+    <div class="mini-hud-title">
+      <span data-i18n="hud3Title">HUD NODO REGIONAL SICA</span>
+      <span id="hud3-country" style="color:#A78BFA;">NICARAGUA</span>
+    </div>
+    <div class="mini-hud-body" id="hud3-body">Sede Central • Agrobiotecnología, Biofertilizantes y Formación.</div>
+  </div>
+</div>
+
+<!-- Guided Tour Card -->
+<div id="tour-card">
+  <div class="tour-head">
+    <span class="tour-step-badge" id="tour-step-badge">PASO 1 / 6</span>
+    <button class="btn" id="tour-close" style="padding:2px 7px;">✕</button>
+  </div>
+  <div class="tour-title" id="tour-title">Visión General y Problema que Resuelve</div>
+  <div class="tour-body" id="tour-body"></div>
+  <div class="tour-io">
+    <div class="tour-io-box"><b data-i18n="lblInput">ENTRADA</b><span id="tour-in"></span></div>
+    <div class="tour-io-box"><b data-i18n="lblProcess">PROCESO</b><span id="tour-proc"></span></div>
+    <div class="tour-io-box"><b data-i18n="lblOutput">RESULTADO</b><span id="tour-out"></span></div>
+  </div>
+  <div class="tour-actions">
+    <button class="btn" id="tour-prev" data-i18n="btnPrev">← Anterior</button>
+    <button class="btn active" id="tour-next" data-i18n="btnNext">Siguiente →</button>
+  </div>
+</div>
+
+<!-- Project Guide Modal -->
+<div id="guide-modal">
+  <div class="modal-box">
+    <div class="modal-head">
+      <div>
+        <div style="font-size:15px;font-weight:800;color:var(--cyan);" data-i18n="modalTitle">EMOTION MINING BIOX — Arquitectura Integral del Proyecto</div>
+        <div style="font-size:11px;color:var(--muted);" data-i18n="modalSub">Autor: Dr. Julio César Oporta Barrera • Biorreactores Emocionales con IA Afectiva</div>
+      </div>
+      <button class="btn" id="guide-close">✕</button>
+    </div>
+    <div class="modal-tabs">
+      <button class="btn active gtab-btn" data-gtab="overview" data-i18n="gtabOverview">Propósito y 3 Capas</button>
+      <button class="btn gtab-btn" data-gtab="science" data-i18n="gtabScience">Biología e IA (PAD/RL)</button>
+      <button class="btn gtab-btn" data-gtab="validation" data-i18n="gtabValidation">Validación, TRLs y ROI</button>
+      <button class="btn gtab-btn" data-gtab="ethics" data-i18n="gtabEthics">Ética, Riesgos y Futuro</button>
+      <button class="btn gtab-btn" data-gtab="ca" data-i18n="gtabCA">Centroamérica (7 Países)</button>
+    </div>
+    <div id="guide-content" class="modal-grid"></div>
+  </div>
+</div>
+
+<script>
+(function() {
+  'use strict';
+
+  // =========================================================================
+  // 1. MULTILINGUAL DICTIONARY (ES / EN / ZH) - 100% COVERAGE
+  // =========================================================================
+  const I18N = {
+    es: {
+      subtitle: "EMOTION MINING BIOX • BIORREACTORES CON IA AFECTIVA",
+      simRunning: "Simulación: ON",
+      simPaused: "Simulación: PAUSA",
+      audioOff: "Audio: OFF",
+      audioOn: "Audio: ON",
+      labelsOn: "Etiquetas 3D",
+      panelControls: "Simulador",
+      panelHud: "HUD Táctico",
+      secMode: "Modo Operativo",
+      modePharma: "Farmacéutica",
+      modeBiorem: "Biorremediación",
+      modeAgri: "Agricultura",
+      modeBioart: "BioArte / Terapia",
+      secEmotion: "Estados Dinámicos (Emoción → Bioquímica)",
+      emoJoy: "Alegría (1200 Hz)",
+      emoCalm: "Calma (528 Hz)",
+      emoSad: "Tristeza (600 Hz)",
+      emoEuphoria: "Euforia (1800 Hz)",
+      emoAlert: "Alerta / Protección (2400 Hz)",
+      padP: "Placer (P)",
+      padA: "Activación (A)",
+      padD: "Dominancia (D)",
+      secBiomech: "Biomecánica y Física Modular",
+      ctrlExplode: "Despiece Modular 3D",
+      ctrlRpm: "Agitación / Flujo (RPM)",
+      ctrlAmp: "Amplitud Piezoeléctrica",
+      secSwarm: "IA de Enjambre & Energía Híbrida",
+      ctrlSwarm: "Nodos IA Enjambre",
+      ctrlRl: "Tasa Aprendizaje RL (η)",
+      hybridOn: "Energía Híbrida: ON",
+      hybridOff: "Energía Híbrida: OFF",
+      rlAutoOn: "RL Adaptativo: ON",
+      rlAutoOff: "RL Adaptativo: OFF",
+      secShaders: "Shaders Avanzados e Iluminación",
+      shTitanium: "Titanio PBR",
+      shXray: "Bio-Fluorescencia",
+      shAcoustic: "Campo Acústico",
+      shWire: "Plano Táctico",
+      hudSpectrum: "Osciloscopio Bioacústico",
+      hudTelemetry: "Telemetría del Núcleo Trinario",
+      kpiFreq: "Frecuencia",
+      kpiYield: "Eficiencia Bioq.",
+      kpiMetabolic: "Activación M(E)",
+      kpiReward: "Recompensa RL",
+      kpiBio: "pH / Temp / O₂",
+      kpiEnergy: "Energía Híbrida",
+      hudPathway: "Ruta Metabólica Activa",
+      kpiTarget: "Producto Bioquímico",
+      hudFlow: "Flujo del Proceso (Núcleo Trinario)",
+      flow1: "1. Captura Multimodal (Voz / Gesto)",
+      flow2: "2. Análisis IA Afectiva (CNN/Transformer)",
+      flow3: "3. Traducción Emoción–Bioquímica",
+      flow4: "4. Transmisión Piezoeléctrica (300–3000 Hz)",
+      flow5: "5. Respuesta Biológica (Receptor Auditivo)",
+      flow6: "6. Aprendizaje & Retroalimentación (RL)",
+      hudGov: "Bioseguridad y Gobernanza",
+      govConsent: "Consentimiento Activo",
+      govXai: "XAI Auditable",
+      camCampus: "Campus Completo",
+      camCore: "Núcleo Trinario",
+      camHuman: "Capa Humana",
+      camBio: "Capa Biológica",
+      camLabs: "Labs y Oficinas",
+      autoOrbit: "Auto-Órbita: ON",
+      autoOrbitOff: "Auto-Órbita: OFF",
+      resetCam: "Reiniciar",
+      lblHuman: "Capa Humana / Afectiva",
+      lblCore: "EL NÚCLEO TRINARIO (IA)",
+      lblBio: "Capa Biológica / Sintética",
+      lblCollector: "Colector Acústico-Binario",
+      lblMainBldg: "EDIFICIO PRINCIPAL EMOTION MINING BIOX",
+      lblAiInst: "INSTITUTO DE IA AFECTIVA Y NEUROACÚSTICA",
+      lblLab: "Laboratorios BSL-1/2 & Oficinas",
+      lblParking: "Parqueo y Energía Híbrida",
+      btnTour: "Recorrido Guiado",
+      btnGuide: "Guía del Proyecto",
+      consentPausedMsg: "Interacción emocional pausada por consentimiento informado del operador.",
+      secStrain: "Cepa Huésped (Biología Sintética)",
+      secEthicsCtrl: "Ética y Validación Experimental",
+      consentOn: "Consentimiento: ON",
+      consentOff: "Consentimiento: PAUSA",
+      ctrlCmpOff: "Control Sin Estímulo",
+      ctrlCmpOn: "Modo Control: ACTIVO",
+      hudMultimodal: "Adquisición Multimodal & Cascada",
+      mmVoice: "Voz (MFCC)",
+      mmFace: "Microgestos",
+      mmPhys: "Fisiología",
+      mmCascade: "Ca²⁺/cAMP/IP₃",
+      lblInput: "ENTRADA",
+      lblProcess: "PROCESO",
+      lblOutput: "RESULTADO",
+      btnPrev: "← Anterior",
+      btnNext: "Siguiente →",
+      modalTitle: "EMOTION MINING BIOX — Arquitectura Integral del Proyecto",
+      modalSub: "Autor: Dr. Julio César Oporta Barrera • Biorreactores Emocionales con IA Afectiva",
+      gtabOverview: "Propósito y 3 Capas",
+      gtabScience: "Biología e IA (PAD/RL)",
+      gtabValidation: "Validación, TRLs y ROI",
+      gtabEthics: "Ética, Riesgos y Futuro",
+      gtabCA: "Centroamérica (7 Países)",
+      emoGratitude: "Gratitud (963 Hz)",
+      secMini: "Escala / Miniaturización (Secc. 9.2)",
+      scMacro: "1000 mL",
+      scMicro: "250 mL",
+      scWear: "Wearable",
+      secCalib: "Calibración & Estabilidad (Secc. 5.4)",
+      ctrlCycles: "Ciclos Operativos",
+      btnCalibFix: "Calibrar 50h + CRISPR Fix",
+      secRegion: "Articulación Centroamérica (7 Países)",
+      kbdHint: "Atajos: Espacio (Pausa) • 1-6 (Estados) • E (Despiece) • R (Reset)",
+      hud2Title: "HUD MANTENIMIENTO & CRISPR",
+      hud3Title: "HUD NODO REGIONAL SICA",
+      products: {
+        pharma: {
+          joy: "Glutatión & Catalasa (Antioxidantes)",
+          calm: "Proteasas & Lipasas (Enzimas Regenerativas)",
+          sad: "Violaceína & Prodigiosina (Pigmentos)",
+          euphoria: "Lípidos Bioenergéticos",
+          alert: "Péptidos Antimicrobianos",
+          gratitude: "Glutatión & Enzimas Simbióticas"
+        },
+        biorem: {
+          joy: "Degradación Acelerada de Hidrocarburos",
+          calm: "Neutralización de Contaminantes Orgánicos",
+          sad: "Quelación de Metales Pesados",
+          euphoria: "Biosurfactantes de Remediación",
+          alert: "Captura Crítica de Metales Pesados",
+          gratitude: "Regeneración Ecosistémica Integral"
+        },
+        agri: {
+          joy: "Biofertilizante (Azospirillum / Fosfobacterias)",
+          calm: "Aminoácidos & Vitaminas Nutricionales",
+          sad: "Fito-reguladores de Estrés Hídrico",
+          euphoria: "Promotores de Crecimiento Radicular",
+          alert: "Biopesticida (Bacillus thuringiensis)",
+          gratitude: "Consorcio Simbiótico Suelo-Raíz"
+        },
+        bioart: {
+          joy: "Bioluminiscencia Cromática Verde-Cian",
+          calm: "Aromas Volátiles Armónicos",
+          sad: "Pigmento Bio-Artístico Violeta Profundo",
+          euphoria: "Pulsos Bio-Fotónicos Dinámicos",
+          alert: "Neuro-Biofeedback Regulador",
+          gratitude: "Resonancia Bio-Empática Armónica"
+        }
       }
-    };
-
-    let currentLang = 'es';
-    let currentEmotion = 'calm';
-    let simParams = {
-      pleasure: 0.8,
-      arousal: -0.4,
-      dominance: 0.6,
-      viscosity: 35,
-      frequency: 1200,
-      membrane: 80,
-      bacteriaCount: 45,
-      cohesion: 60,
-      useGrid: true,
-      useBloom: true,
-      useAR: false,
-      mode: 'pharma'
-    };
-
-    const logsArray = [];
-    const maxLogs = 15;
-
-    // Trigger Node physical flash pulse
-    function triggerNodePulse(nodeId) {
-      const dot = document.getElementById('dot-node-' + nodeId);
-      if (dot) {
-        dot.classList.add('pulse-now');
-        addLog("Manual pulse trigger injected on Node [" + nodeId + "]");
-        setTimeout(() => {
-          dot.classList.remove('pulse-now');
-        }, 350);
+    },
+    en: {
+      subtitle: "EMOTION MINING BIOX • AFFECTIVE AI BIOREACTORS",
+      simRunning: "Simulation: ON",
+      simPaused: "Simulation: PAUSED",
+      audioOff: "Audio: OFF",
+      audioOn: "Audio: ON",
+      labelsOn: "3D Labels",
+      panelControls: "Simulator",
+      panelHud: "Tactical HUD",
+      secMode: "Operating Mode",
+      modePharma: "Pharmaceutical",
+      modeBiorem: "Bioremediation",
+      modeAgri: "Agriculture",
+      modeBioart: "BioArt / Therapy",
+      secEmotion: "Dynamic States (Emotion → Biochemistry)",
+      emoJoy: "Joy (1200 Hz)",
+      emoCalm: "Calm (528 Hz)",
+      emoSad: "Sadness (600 Hz)",
+      emoEuphoria: "Euphoria (1800 Hz)",
+      emoAlert: "Alert / Protection (2400 Hz)",
+      padP: "Pleasure (P)",
+      padA: "Arousal (A)",
+      padD: "Dominance (D)",
+      secBiomech: "Biomechanics & Modular Physics",
+      ctrlExplode: "3D Modular Exploded View",
+      ctrlRpm: "Agitation / Flow (RPM)",
+      ctrlAmp: "Piezoelectric Amplitude",
+      secSwarm: "Swarm AI & Hybrid Energy",
+      ctrlSwarm: "Swarm AI Nodes",
+      ctrlRl: "RL Learning Rate (η)",
+      hybridOn: "Hybrid Energy: ON",
+      hybridOff: "Hybrid Energy: OFF",
+      rlAutoOn: "Adaptive RL: ON",
+      rlAutoOff: "Adaptive RL: OFF",
+      secShaders: "Advanced Shaders & Lighting",
+      shTitanium: "Satin Titanium",
+      shXray: "Bio-Fluorescence",
+      shAcoustic: "Acoustic Field",
+      shWire: "Tactical Blueprint",
+      hudSpectrum: "Bioacoustic Oscilloscope",
+      hudTelemetry: "Trinary Core Telemetry",
+      kpiFreq: "Frequency",
+      kpiYield: "Biochem Yield",
+      kpiMetabolic: "Activation M(E)",
+      kpiReward: "RL Reward",
+      kpiBio: "pH / Temp / O₂",
+      kpiEnergy: "Hybrid Energy",
+      hudPathway: "Active Metabolic Pathway",
+      kpiTarget: "Biochemical Output",
+      hudFlow: "Process Flow (Trinary Core)",
+      flow1: "1. Multimodal Capture (Voice / Gesture)",
+      flow2: "2. Affective AI Analysis (CNN/Transformer)",
+      flow3: "3. Emotion–Biochemistry Translation",
+      flow4: "4. Piezoelectric Transmission (300–3000 Hz)",
+      flow5: "5. Biological Response (Auditory Receptor)",
+      flow6: "6. Learning & Feedback Loop (RL)",
+      hudGov: "Biosafety & Governance",
+      govConsent: "Active Consent",
+      govXai: "Auditable XAI",
+      camCampus: "Full Campus",
+      camCore: "Trinary Core",
+      camHuman: "Human Layer",
+      camBio: "Biological Layer",
+      camLabs: "Labs & Offices",
+      autoOrbit: "Auto-Orbit: ON",
+      autoOrbitOff: "Auto-Orbit: OFF",
+      resetCam: "Reset",
+      lblHuman: "Human / Affective Layer",
+      lblCore: "THE TRINARY CORE (AI)",
+      lblBio: "Biological / Synthetic Layer",
+      lblCollector: "Acoustic-Binary Collector",
+      lblMainBldg: "EMOTION MINING BIOX HEADQUARTERS",
+      lblAiInst: "AFFECTIVE AI & NEUROACOUSTICS INSTITUTE",
+      lblLab: "BSL-1/2 Labs & Offices",
+      lblParking: "Parking & Hybrid Power",
+      btnTour: "Guided Tour",
+      btnGuide: "Project Guide",
+      consentPausedMsg: "Emotional interaction paused by operator informed consent.",
+      secStrain: "Host Strain (Synthetic Biology)",
+      secEthicsCtrl: "Ethics & Experimental Validation",
+      consentOn: "Consent: ON",
+      consentOff: "Consent: PAUSED",
+      ctrlCmpOff: "No-Stimulus Control",
+      ctrlCmpOn: "Control Mode: ACTIVE",
+      hudMultimodal: "Multimodal Capture & Cascade",
+      mmVoice: "Voice (MFCC)",
+      mmFace: "Micro-gestures",
+      mmPhys: "Physiology",
+      mmCascade: "Ca²⁺/cAMP/IP₃",
+      lblInput: "INPUT",
+      lblProcess: "PROCESS",
+      lblOutput: "OUTPUT",
+      btnPrev: "← Previous",
+      btnNext: "Next →",
+      modalTitle: "EMOTION MINING BIOX — Full Project Architecture",
+      modalSub: "Author: Dr. Julio César Oporta Barrera • Affective AI Emotional Bioreactors",
+      gtabOverview: "Purpose & 3 Layers",
+      gtabScience: "Biology & AI (PAD/RL)",
+      gtabValidation: "Validation, TRLs & ROI",
+      gtabEthics: "Ethics, Risks & Future",
+      gtabCA: "Central America (7 Countries)",
+      emoGratitude: "Gratitude (963 Hz)",
+      secMini: "Scale / Miniaturization (Sec. 9.2)",
+      scMacro: "1000 mL",
+      scMicro: "250 mL",
+      scWear: "Wearable",
+      secCalib: "Calibration & Stability (Sec. 5.4)",
+      ctrlCycles: "Operating Cycles",
+      btnCalibFix: "Calibrate 50h + CRISPR Fix",
+      secRegion: "Central America Articulation (7)",
+      kbdHint: "Shortcuts: Space (Pause) • 1-6 (States) • E (Explode) • R (Reset)",
+      hud2Title: "MAINTENANCE & CRISPR HUD",
+      hud3Title: "SICA REGIONAL NODE HUD",
+      products: {
+        pharma: {
+          joy: "Glutathione & Catalase (Antioxidants)",
+          calm: "Proteases & Lipases (Regenerative Enzymes)",
+          sad: "Violacein & Prodigiosin (Bioactive Pigments)",
+          euphoria: "Bio-energetic Lipids",
+          alert: "Antimicrobial Peptides",
+          gratitude: "Glutathione & Symbiotic Enzymes"
+        },
+        biorem: {
+          joy: "Accelerated Hydrocarbon Degradation",
+          calm: "Organic Pollutant Neutralization",
+          sad: "Heavy Metal Chelation",
+          euphoria: "Remediation Biosurfactants",
+          alert: "Critical Heavy Metal Capture",
+          gratitude: "Integral Ecosystem Regeneration"
+        },
+        agri: {
+          joy: "Biofertilizer (Azospirillum / Phosphobacteria)",
+          calm: "Nutritional Amino Acids & Vitamins",
+          sad: "Hydric Stress Phyto-regulators",
+          euphoria: "Root Growth Promoters",
+          alert: "Biopesticide (Bacillus thuringiensis)",
+          gratitude: "Symbiotic Soil-Root Consortium"
+        },
+        bioart: {
+          joy: "Cyan-Green Chromatic Bioluminescence",
+          calm: "Harmonic Volatile Aromatics",
+          sad: "Deep Violet Bio-Art Pigment",
+          euphoria: "Dynamic Bio-Photonic Pulses",
+          alert: "Regulative Neuro-Biofeedback",
+          gratitude: "Harmonic Bio-Empathic Resonance"
+        }
+      }
+    },
+    zh: {
+      subtitle: "EMOTION MINING BIOX • 情感人工智能生物反应器",
+      simRunning: "模拟运行: 开启",
+      simPaused: "模拟运行: 暂停",
+      audioOff: "声学音频: 关闭",
+      audioOn: "声学音频: 开启",
+      labelsOn: "3D 标签",
+      panelControls: "控制面板",
+      panelHud: "战术 HUD",
+      secMode: "运行模式",
+      modePharma: "生物制药",
+      modeBiorem: "环境生物修复",
+      modeAgri: "再生农业",
+      modeBioart: "生物艺术 / 治疗",
+      secEmotion: "动态情感状态 (情感 → 生化反应)",
+      emoJoy: "喜悦 (1200 Hz)",
+      emoCalm: "平静 (528 Hz)",
+      emoSad: "悲伤 (600 Hz)",
+      emoEuphoria: "亢奋 (1800 Hz)",
+      emoAlert: "警戒 / 防护 (2400 Hz)",
+      padP: "愉悦度 (P)",
+      padA: "唤醒度 (A)",
+      padD: "支配度 (D)",
+      secBiomech: "生物力学与模块化物理",
+      ctrlExplode: "3D 模块化拆解视图",
+      ctrlRpm: "搅拌 / 流体转速 (RPM)",
+      ctrlAmp: "压电声波振幅",
+      secSwarm: "集群智能与混合能源",
+      ctrlSwarm: "集群 AI 节点数",
+      ctrlRl: "强化学习速率 (η)",
+      hybridOn: "混合能源: 开启",
+      hybridOff: "混合能源: 关闭",
+      rlAutoOn: "自适应 RL: 开启",
+      rlAutoOff: "自适应 RL: 关闭",
+      secShaders: "高级着色器与电影级光照",
+      shTitanium: "缎面钛金属 PBR",
+      shXray: "生物荧光透视",
+      shAcoustic: "声学共振场",
+      shWire: "战术蓝图模式",
+      hudSpectrum: "生物声学示波器",
+      hudTelemetry: "三元核心实时遥测",
+      kpiFreq: "刺激频率",
+      kpiYield: "生化效率提升",
+      kpiMetabolic: "代谢激活 M(E)",
+      kpiReward: "RL 强化奖励",
+      kpiBio: "pH / 温度 / 溶氧",
+      kpiEnergy: "混合能源功率",
+      hudPathway: "当前激活代谢通路",
+      kpiTarget: "目标生化产物",
+      hudFlow: "三元核心工艺流程",
+      flow1: "1. 多模态情感采集 (语音 / 表情)",
+      flow2: "2. 情感 AI 识别 (CNN / Transformer)",
+      flow3: "3. 情感–生化映射翻译算法",
+      flow4: "4. 压电换能器发射 (300–3000 Hz)",
+      flow5: "5. 合成听觉受体生物响应",
+      flow6: "6. 强化学习自适应反馈 (RL)",
+      hudGov: "生物安全与伦理治理",
+      govConsent: "知情同意已激活",
+      govXai: "可解释 AI 审计",
+      camCampus: "全景园区",
+      camCore: "三元核心",
+      camHuman: "人类情感层",
+      camBio: "合成生物层",
+      camLabs: "实验室与办公",
+      autoOrbit: "自动环绕: 开启",
+      autoOrbitOff: "自动环绕: 关闭",
+      resetCam: "重置视角",
+      lblHuman: "人类 / 情感交互层",
+      lblCore: "三元智能核心 (AI)",
+      lblBio: "合成生物反应层",
+      lblCollector: "声学-二进制采集器",
+      lblMainBldg: "EMOTION MINING BIOX 主研发中心",
+      lblAiInst: "情感人工智能与神经声学研究所",
+      lblLab: "BSL-1/2 实验室与办公区",
+      lblParking: "园区停车场与混合能源站",
+      btnTour: "引导漫游",
+      btnGuide: "项目架构指南",
+      consentPausedMsg: "操作员知情同意已暂停情感交互。",
+      secStrain: "宿主菌株 (合成生物学)",
+      secEthicsCtrl: "伦理与实验对照",
+      consentOn: "知情同意: 开启",
+      consentOff: "知情同意: 暂停",
+      ctrlCmpOff: "无刺激对照组",
+      ctrlCmpOn: "对照模式: 激活",
+      hudMultimodal: "多模态采集与生化级联",
+      mmVoice: "语音 (MFCC)",
+      mmFace: "微表情",
+      mmPhys: "生理信号",
+      mmCascade: "Ca²⁺/cAMP/IP₃",
+      lblInput: "输入",
+      lblProcess: "处理",
+      lblOutput: "输出",
+      btnPrev: "← 上一步",
+      btnNext: "下一步 →",
+      modalTitle: "EMOTION MINING BIOX — 项目完整架构指南",
+      modalSub: "作者: Dr. Julio César Oporta Barrera • 情感人工智能生物反应器",
+      gtabOverview: "核心目标与三层架构",
+      gtabScience: "合成生物与 AI (PAD/RL)",
+      gtabValidation: "实验验证、TRL 与 ROI",
+      gtabEthics: "伦理治理、风险与未来",
+      gtabCA: "中美洲七国协同网络",
+      emoGratitude: "感恩共情 (963 Hz)",
+      secMini: "尺度 / 微型化 (第 9.2 节)",
+      scMacro: "1000 mL",
+      scMicro: "250 mL",
+      scWear: "可穿戴",
+      secCalib: "校准与基因稳定性 (第 5.4 节)",
+      ctrlCycles: "运行周期",
+      btnCalibFix: "50h 校准 + CRISPR 修复",
+      secRegion: "中美洲七国区域协同",
+      kbdHint: "快捷键: 空格(暂停) • 1-6(状态) • E(拆解) • R(重置)",
+      hud2Title: "维护校准与 CRISPR HUD",
+      hud3Title: "中美洲 SICA 区域节点 HUD",
+      products: {
+        pharma: {
+          joy: "谷胱甘肽与过氧化氢酶 (抗氧化剂)",
+          calm: "蛋白酶与脂肪酶 (再生酶)",
+          sad: "紫罗兰素与灵菌红素 (活性色素)",
+          euphoria: "高能生物脂质",
+          alert: "抗菌肽分子",
+          gratitude: "谷胱甘肽与共生再生酶"
+        },
+        biorem: {
+          joy: "烃类污染物加速降解",
+          calm: "有机污染物中和",
+          sad: "重金属离子螯合捕获",
+          euphoria: "生物修复表面活性剂",
+          alert: "高危重金属应急捕获",
+          gratitude: "生态系综合生物修复"
+        },
+        agri: {
+          joy: "固氮菌与解磷菌生物肥料",
+          calm: "营养氨基酸与维生素",
+          sad: "抗旱植物生长调节剂",
+          euphoria: "根系促生因子",
+          alert: "苏云金芽孢杆菌生物农药",
+          gratitude: "根际共生营养菌群"
+        },
+        bioart: {
+          joy: "青绿色生物荧光矩阵",
+          calm: "谐振挥发性芳香分子",
+          sad: "深紫色生物艺术色素",
+          euphoria: "动态生物光子脉冲",
+          alert: "神经-生物反馈情绪调节",
+          gratitude: "谐振生物共情光脉冲"
+        }
       }
     }
+  };
 
-    // Diagnostics additions
-    function addLog(text) {
-      const timeStr = new Date().toTimeString().split(' ')[0];
-      logsArray.unshift({ time: timeStr, text: text });
-      if (logsArray.length > maxLogs) logsArray.pop();
-      renderLogs();
+  // =========================================================================
+  // 2. SIMULATION STATE
+  // =========================================================================
+  const EMO_PRESETS = {
+    joy:      { freq: 1200, p: 0.88, a: 0.72, d: 0.68, color: [0.06, 0.73, 0.51], pattern: 'sinusoidal' },
+    calm:     { freq: 528,  p: 0.78, a: 0.30, d: 0.55, color: [0.02, 0.71, 0.83], pattern: 'harmonic' },
+    sad:      { freq: 600,  p: 0.22, a: 0.35, d: 0.25, color: [0.55, 0.36, 0.96], pattern: 'descending' },
+    euphoria: { freq: 1800, p: 0.95, a: 0.94, d: 0.86, color: [0.31, 0.76, 0.97], pattern: 'pulsed' },
+    alert:    { freq: 2400, p: 0.35, a: 0.90, d: 0.80, color: [0.96, 0.62, 0.04], pattern: 'modulated' },
+    gratitude:{ freq: 963,  p: 0.92, a: 0.58, d: 0.74, color: [0.20, 0.83, 0.60], pattern: 'resonant' }
+  };
+
+  const state = {
+    lang: 'es',
+    running: true,
+    audioOn: false,
+    showLabels: true,
+    mode: 'pharma',
+    emo: 'joy',
+    strain: 'ecoli',
+    bioScale: 1.0,
+    cycles: 8,
+    region: 'ni',
+    consent: true,
+    controlMode: false,
+    tourActive: false,
+    tourStep: 0,
+    guideTab: 'overview',
+    freq: 1200,
+    p: 0.88,
+    a: 0.72,
+    d: 0.68,
+    explode: 0,
+    rpm: 180,
+    amp: 0.75,
+    swarmCount: 120,
+    rlEta: 0.25,
+    hybridOn: true,
+    rlAuto: true,
+    shaderMode: 0,
+    autoOrbit: true,
+    time: 0,
+    rlReward: 0.88,
+    yieldGain: 34.2,
+    genStability: 98.4,
+    activeStep: 0,
+    emoColor: [0.06, 0.73, 0.51]
+  };
+
+  // Camera state
+  const cam = {
+    yaw: 0.45,
+    pitch: 0.44,
+    dist: 29.0,
+    target: [0, 1.8, -1.5],
+    tYaw: 0.45,
+    tPitch: 0.44,
+    tDist: 29.0,
+    tTarget: [0, 1.8, -1.5]
+  };
+
+  const CAM_PRESETS = {
+    campus: { yaw: 0.45, pitch: 0.44, dist: 29.0, target: [0, 1.8, -1.5] },
+    core:   { yaw: 0.08, pitch: 0.24, dist: 9.2,  target: [0, 2.6, 0] },
+    human:  { yaw: -0.45, pitch: 0.25, dist: 7.5, target: [-4.2, 2.5, 0] },
+    bio:    { yaw: 0.45, pitch: 0.25, dist: 7.5,  target: [4.2, 2.5, 0] },
+    labs:   { yaw: 2.35, pitch: 0.38, dist: 19.0, target: [0, 2.0, -5.5] }
+  };
+
+  // =========================================================================
+  // 3. WEB AUDIO API SYNTHESIZER (OPTIONAL USER-ACTIVATED)
+  // =========================================================================
+  let audioCtx = null, oscNode = null, gainNode = null;
+  function updateAudio() {
+    if (!state.audioOn) {
+      if (gainNode && audioCtx) gainNode.gain.setTargetAtTime(0, audioCtx.currentTime, 0.05);
+      return;
     }
+    try {
+      if (!audioCtx) {
+        audioCtx = new (window.AudioContext || window.webkitAudioContext)();
+        oscNode = audioCtx.createOscillator();
+        gainNode = audioCtx.createGain();
+        oscNode.type = 'sine';
+        oscNode.connect(gainNode);
+        gainNode.connect(audioCtx.destination);
+        oscNode.start();
+      }
+      if (audioCtx.state === 'suspended') audioCtx.resume();
+      oscNode.frequency.setTargetAtTime(Math.max(180, Math.min(2600, state.freq * 0.5)), audioCtx.currentTime, 0.08);
+      gainNode.gain.setTargetAtTime(0.035 * state.amp, audioCtx.currentTime, 0.08);
+    } catch (e) {}
+  }
 
-    function renderLogs() {
-      const parent = document.getElementById('console-logs');
-      if (!parent) return;
-      parent.innerHTML = logsArray.map(log => 
-        '<div class="log-line"><span class="log-time">[' + log.time + ']</span><span class="log-text">' + log.text + '</span></div>'
-      ).join('');
+  // =========================================================================
+  // 4. WEBGL 3D ENGINE & SHADERS (100% SELF-CONTAINED)
+  // =========================================================================
+  const canvas = document.getElementById('glCanvas');
+  const gl = canvas.getContext('webgl', { antialias: true, alpha: false });
+  if (!gl) {
+    document.body.innerHTML = '<div style="padding:40px;color:#fff;font-size:18px;">WebGL no disponible en este navegador.</div>';
+    return;
+  }
+
+  function resize() {
+    const dpr = Math.min(window.devicePixelRatio || 1, 2);
+    canvas.width = Math.floor(window.innerWidth * dpr);
+    canvas.height = Math.floor(window.innerHeight * dpr);
+    gl.viewport(0, 0, canvas.width, canvas.height);
+  }
+  window.addEventListener('resize', resize);
+  resize();
+
+  const VS_MAIN = `
+    attribute vec3 aPos;
+    attribute vec3 aNorm;
+    uniform mat4 uProj;
+    uniform mat4 uView;
+    uniform mat4 uModel;
+    varying vec3 vWorldPos;
+    varying vec3 vNorm;
+    void main() {
+      vec4 wp = uModel * vec4(aPos, 1.0);
+      vWorldPos = wp.xyz;
+      vNorm = normalize(mat3(uModel) * aNorm);
+      gl_Position = uProj * uView * wp;
     }
+  `;
 
-    // Set Translation
-    function setLanguage(lang) {
-      currentLang = lang;
-      
-      // Update language toggle buttons
-      const buttons = document.querySelectorAll('.btn-lang');
-      buttons.forEach(btn => btn.classList.remove('active'));
-      const activeBtn = Array.from(buttons).find(btn => btn.textContent.toLowerCase() === lang);
-      if (activeBtn) activeBtn.classList.add('active');
+  const FS_MAIN = `
+    precision mediump float;
+    varying vec3 vWorldPos;
+    varying vec3 vNorm;
+    uniform vec3 uCamPos;
+    uniform vec3 uColor;
+    uniform vec3 uEmissive;
+    uniform float uAlpha;
+    uniform float uMetal;
+    uniform float uRough;
+    uniform float uTime;
+    uniform float uFreq;
+    uniform float uAmp;
+    uniform int uShaderMode;
+    uniform vec3 uCoreColor;
+    uniform float uIsGround;
 
-      const d = dictionary[lang];
-      document.getElementById('lbl-author').textContent = d.author;
-      document.getElementById('lbl-brand').textContent = d.brand;
-      document.getElementById('lbl-title').textContent = d.title;
-      document.getElementById('lbl-lang-sec').textContent = d.langSec;
-      document.getElementById('lbl-control-sec').textContent = d.controlSec;
-      document.getElementById('lbl-diagnostic-sec').textContent = d.diagnosticSec;
-      document.getElementById('lbl-mode-sec').textContent = d.modeSec;
-      document.getElementById('lbl-biology-sec').textContent = d.biologySec;
-      document.getElementById('lbl-swarm-sec').textContent = d.swarmSec;
-      document.getElementById('lbl-nodes-sec').textContent = d.nodesSec;
-      document.getElementById('lbl-display-sec').textContent = d.displaySec;
+    void main() {
+      vec3 N = normalize(vNorm);
+      vec3 V = normalize(uCamPos - vWorldPos);
 
-      document.getElementById('btn-pre-calm').textContent = d.calm;
-      document.getElementById('btn-pre-joy').textContent = d.joy;
-      document.getElementById('btn-pre-sad').textContent = d.sadness;
-      document.getElementById('btn-pre-ang').textContent = d.anger;
+      // Cinematic 3-point + Core lighting
+      vec3 L1 = normalize(vec3(14.0, 22.0, 12.0) - vWorldPos);   // Cool White Key
+      vec3 L2 = normalize(vec3(-16.0, 10.0, -10.0) - vWorldPos); // Faint Blue Fill
+      vec3 L3 = vec3(0.0, 2.6, 0.0) - vWorldPos;                 // Central Trinary Core Light
+      float dCore = length(L3);
+      vec3 L3n = normalize(L3);
+      float atten = 1.0 / (1.0 + 0.045 * dCore * dCore);
 
-      document.getElementById('lbl-pad-p').textContent = d.padP;
-      document.getElementById('lbl-pad-a').textContent = d.padA;
-      document.getElementById('lbl-pad-d').textContent = d.padD;
+      float diff1 = max(dot(N, L1), 0.0);
+      float diff2 = max(dot(N, L2), 0.0);
+      float diff3 = max(dot(N, L3n), 0.0);
 
-      document.getElementById('lbl-hud-freq').textContent = d.hudFreq;
-      document.getElementById('lbl-hud-pathway').textContent = d.hudPathway;
-      document.getElementById('lbl-hud-compound').textContent = d.hudCompound;
+      vec3 H1 = normalize(L1 + V);
+      float shininess = mix(96.0, 16.0, uRough);
+      float spec1 = pow(max(dot(N, H1), 0.0), shininess) * mix(0.35, 1.25, uMetal);
 
-      document.getElementById('lbl-sli-vis').textContent = d.sliVis;
-      document.getElementById('lbl-sli-freq').textContent = d.sliFreq;
-      document.getElementById('lbl-sli-mem').textContent = d.sliMem;
-      document.getElementById('lbl-sli-count').textContent = d.sliCount;
-      document.getElementById('lbl-sli-cohesion').textContent = d.sliCohesion;
+      vec3 H3 = normalize(L3n + V);
+      float spec3 = pow(max(dot(N, H3), 0.0), 40.0) * atten;
 
-      document.getElementById('node-lbl-1').textContent = d.node1;
-      document.getElementById('node-lbl-2').textContent = d.node2;
-      document.getElementById('node-lbl-3').textContent = d.node3;
-      document.getElementById('node-lbl-4').textContent = d.node4;
+      float fresnel = pow(1.0 - max(dot(N, V), 0.0), 3.0);
 
-      document.getElementById('lbl-chk-grid').textContent = d.chkGrid;
-      document.getElementById('lbl-chk-bloom').textContent = d.chkBloom;
-      document.getElementById('lbl-chk-ar').textContent = d.chkAr;
+      vec3 col = uColor * 0.24; // Ambient
+      col += uColor * diff1 * vec3(0.95, 0.98, 1.05) * 0.85;
+      col += uColor * diff2 * vec3(0.35, 0.55, 0.85) * 0.45;
+      col += uColor * diff3 * uCoreColor * atten * 1.15;
+      col += vec3(0.88, 0.95, 1.0) * spec1;
+      col += uCoreColor * spec3 * 0.9;
+      col += uCoreColor * fresnel * (0.28 + 0.25 * uMetal);
+      col += uEmissive;
 
-      // Dropdown translations
-      const opSel = document.getElementById('sel-operational');
-      opSel.options[0].text = d.modePharma;
-      opSel.options[1].text = d.modeRemediation;
-      opSel.options[2].text = d.modeAgri;
-      opSel.options[3].text = d.modeBioart;
-
-      updateDescriptions();
-      addLog("Language profile swapped to [" + lang.toUpperCase() + "]");
-    }
-
-    function selectEmotion(em) {
-      currentEmotion = em;
-      
-      const buttons = document.querySelectorAll('.btn-preset');
-      buttons.forEach(btn => btn.classList.remove('active'));
-      document.getElementById('btn-pre-' + (em === 'sadness' ? 'sad' : em === 'anger' ? 'ang' : em === 'calm' ? 'calm' : 'joy')).classList.add('active');
-
-      if (em === 'calm') {
-        simParams.pleasure = 0.8;
-        simParams.arousal = -0.4;
-        simParams.dominance = 0.6;
-        simParams.frequency = 600;
-        simParams.mode = 'pharma';
-      } else if (em === 'joy') {
-        simParams.pleasure = 0.9;
-        simParams.arousal = 0.8;
-        simParams.dominance = 0.7;
-        simParams.frequency = 1200;
-        simParams.mode = 'pharma';
-      } else if (em === 'sadness') {
-        simParams.pleasure = -0.7;
-        simParams.arousal = -0.8;
-        simParams.dominance = -0.3;
-        simParams.frequency = 600;
-        simParams.mode = 'remediation';
-      } else if (em === 'anger') {
-        simParams.pleasure = -0.8;
-        simParams.arousal = 0.9;
-        simParams.dominance = 0.5;
-        simParams.frequency = 1800;
-        simParams.mode = 'remediation';
+      // Subtle architectural grid on ground
+      if (uIsGround > 0.5) {
+        float gx = abs(fract(vWorldPos.x * 0.5) - 0.5);
+        float gz = abs(fract(vWorldPos.z * 0.5) - 0.5);
+        float line = smoothstep(0.03, 0.0, min(gx, gz));
+        col = mix(col, vec3(0.18, 0.45, 0.65), line * 0.32);
       }
 
-      // Sync widgets
-      document.getElementById('sli-pad-p').value = simParams.pleasure;
-      document.getElementById('sli-pad-a').value = simParams.arousal;
-      document.getElementById('sli-pad-d').value = simParams.dominance;
-      document.getElementById('sli-freq').value = simParams.frequency;
-      document.getElementById('sel-operational').value = simParams.mode;
+      // Advanced Shader Modes
+      if (uShaderMode == 1) {
+        // Bio-Fluorescence / X-Ray
+        vec3 xray = mix(vec3(0.05, 0.12, 0.22), uCoreColor * 1.35, fresnel);
+        col = mix(col * 0.35, xray, 0.78) + uEmissive;
+      } else if (uShaderMode == 2) {
+        // Acoustic Resonance Field
+        float wave = 0.5 + 0.5 * sin(length(vWorldPos.xz) * (1.2 + uFreq * 0.0015) - uTime * 5.0);
+        vec3 wCol = mix(vec3(0.02, 0.71, 0.83), vec3(0.55, 0.36, 0.96), wave);
+        col = mix(col, wCol, 0.38 * uAmp) + uEmissive * 0.8;
+      } else if (uShaderMode == 3) {
+        // Tactical Blueprint
+        float bx = abs(fract(vWorldPos.x * 2.0) - 0.5);
+        float by = abs(fract(vWorldPos.y * 2.0) - 0.5);
+        float bz = abs(fract(vWorldPos.z * 2.0) - 0.5);
+        float edge = smoothstep(0.06, 0.0, min(min(bx, by), bz));
+        col = mix(vec3(0.04, 0.09, 0.18), vec3(0.31, 0.76, 0.97), edge * 0.85 + fresnel * 0.45);
+      }
 
-      updatePADValues();
-      updateDescriptions();
-      addLog("Emotion shifted: " + em.toUpperCase());
+      // Distance fog matching #0F172A
+      float dist = length(uCamPos - vWorldPos);
+      float fog = clamp((dist - 28.0) / 48.0, 0.0, 1.0);
+      col = mix(col, vec3(0.059, 0.090, 0.165), fog);
+
+      gl_FragColor = vec4(col, uAlpha);
     }
+  `;
 
-    function updatePAD() {
-      simParams.pleasure = parseFloat(document.getElementById('sli-pad-p').value);
-      simParams.arousal = parseFloat(document.getElementById('sli-pad-a').value);
-      simParams.dominance = parseFloat(document.getElementById('sli-pad-d').value);
-      
-      updatePADValues();
-      addLog("Custom PAD changed -> [" + simParams.pleasure + ", " + simParams.arousal + ", " + simParams.dominance + "]");
+  const VS_PART = `
+    attribute vec3 aPos;
+    attribute vec3 aCol;
+    attribute float aSize;
+    uniform mat4 uProj;
+    uniform mat4 uView;
+    varying vec3 vCol;
+    void main() {
+      vCol = aCol;
+      vec4 mv = uView * vec4(aPos, 1.0);
+      gl_PointSize = clamp(aSize * (240.0 / max(-mv.z, 1.0)), 2.0, 26.0);
+      gl_Position = uProj * mv;
     }
+  `;
 
-    function updatePADValues() {
-      document.getElementById('val-pad-p').textContent = simParams.pleasure;
-      document.getElementById('val-pad-a').textContent = simParams.arousal;
-      document.getElementById('val-pad-d').textContent = simParams.dominance;
+  const FS_PART = `
+    precision mediump float;
+    varying vec3 vCol;
+    void main() {
+      vec2 c = gl_PointCoord - vec2(0.5);
+      float r = length(c);
+      if (r > 0.5) discard;
+      float alpha = smoothstep(0.5, 0.05, r);
+      gl_FragColor = vec4(vCol * (1.2 - r), alpha * 0.92);
     }
+  `;
 
-    function changeOperationalMode() {
-      simParams.mode = document.getElementById('sel-operational').value;
-      updateDescriptions();
-      addLog("Core operational parameters aligned to Mode [" + simParams.mode + "]");
+  function compileShader(type, src) {
+    const s = gl.createShader(type);
+    gl.shaderSource(s, src);
+    gl.compileShader(s);
+    if (!gl.getShaderParameter(s, gl.COMPILE_STATUS)) {
+      console.error(gl.getShaderInfoLog(s));
     }
+    return s;
+  }
 
-    function updateDescriptions() {
-      const d = dictionary[currentLang];
-      const lbl = document.getElementById('val-hud-freq');
-      const pathwayLabel = document.getElementById('val-hud-pathway');
-      const compoundLabel = document.getElementById('val-hud-compound');
-      const descLabel = document.getElementById('mode-desc-lbl');
+  function createProgram(vs, fs) {
+    const p = gl.createProgram();
+    gl.attachShader(p, compileShader(gl.VERTEX_SHADER, vs));
+    gl.attachShader(p, compileShader(gl.FRAGMENT_SHADER, fs));
+    gl.linkProgram(p);
+    return p;
+  }
 
-      lbl.textContent = simParams.frequency + " Hz";
+  const mainProg = createProgram(VS_MAIN, FS_MAIN);
+  const partProg = createProgram(VS_PART, FS_PART);
 
-      if (simParams.mode === 'pharma') {
-        pathwayLabel.textContent = currentLang === 'es' ? "Síntesis de Proteínas Regeneradoras" : currentLang === 'zh' ? "表达重组修复级联活性" : "Regenerative Protein Cascade";
-        compoundLabel.textContent = currentLang === 'es' ? "Antioxidantes (Glutatión, Catalasa)" : currentLang === 'zh' ? "谷胱甘肽、生长酶核" : "Antioxidant complex (Glutathione)";
-        descLabel.textContent = d.modePharmaDesc;
-      } else if (simParams.mode === 'remediation') {
-        pathwayLabel.textContent = currentLang === 'es' ? "Operón de Digestión Hidrocarburos" : currentLang === 'zh' ? "烷烃氧化物降解活化途径" : "Hydrocarbon Oxidation Pathway";
-        compoundLabel.textContent = currentLang === 'es' ? "Enzimas Biodegradadoras de Petróleo" : currentLang === 'zh' ? "重金属沉淀鳌合物" : "Biodegrading Crude Enzymes";
-        descLabel.textContent = d.modeRemediationDesc;
-      } else if (simParams.mode === 'agri') {
-        pathwayLabel.textContent = currentLang === 'es' ? "Ruta Promotora Giberelina Fúngica" : currentLang === 'zh' ? "植物激素诱导合成大通路" : "Fungal Gibberellin Secreter";
-        compoundLabel.textContent = currentLang === 'es' ? "Biofertilizante Molecular Activo" : currentLang === 'zh' ? "复合根瘤菌刺激活性分子" : "Active Gibberellin Hormone";
-        descLabel.textContent = d.modeAgriDesc;
+  // Uniform & attribute locations
+  const M = {
+    aPos: gl.getAttribLocation(mainProg, 'aPos'),
+    aNorm: gl.getAttribLocation(mainProg, 'aNorm'),
+    uProj: gl.getUniformLocation(mainProg, 'uProj'),
+    uView: gl.getUniformLocation(mainProg, 'uView'),
+    uModel: gl.getUniformLocation(mainProg, 'uModel'),
+    uCamPos: gl.getUniformLocation(mainProg, 'uCamPos'),
+    uColor: gl.getUniformLocation(mainProg, 'uColor'),
+    uEmissive: gl.getUniformLocation(mainProg, 'uEmissive'),
+    uAlpha: gl.getUniformLocation(mainProg, 'uAlpha'),
+    uMetal: gl.getUniformLocation(mainProg, 'uMetal'),
+    uRough: gl.getUniformLocation(mainProg, 'uRough'),
+    uTime: gl.getUniformLocation(mainProg, 'uTime'),
+    uFreq: gl.getUniformLocation(mainProg, 'uFreq'),
+    uAmp: gl.getUniformLocation(mainProg, 'uAmp'),
+    uShaderMode: gl.getUniformLocation(mainProg, 'uShaderMode'),
+    uCoreColor: gl.getUniformLocation(mainProg, 'uCoreColor'),
+    uIsGround: gl.getUniformLocation(mainProg, 'uIsGround')
+  };
+
+  const P = {
+    aPos: gl.getAttribLocation(partProg, 'aPos'),
+    aCol: gl.getAttribLocation(partProg, 'aCol'),
+    aSize: gl.getAttribLocation(partProg, 'aSize'),
+    uProj: gl.getUniformLocation(partProg, 'uProj'),
+    uView: gl.getUniformLocation(partProg, 'uView')
+  };
+
+  // =========================================================================
+  // 5. MATRIX MATH
+  // =========================================================================
+  function mat4Perspective(fov, aspect, near, far) {
+    const f = 1 / Math.tan(fov / 2), nf = 1 / (near - far);
+    return new Float32Array([
+      f/aspect,0,0,0, 0,f,0,0, 0,0,(far+near)*nf,-1, 0,0,2*far*near*nf,0
+    ]);
+  }
+  function mat4LookAt(eye, target, up) {
+    let zx = eye[0]-target[0], zy = eye[1]-target[1], zz = eye[2]-target[2];
+    let zl = Math.hypot(zx, zy, zz) || 1; zx/=zl; zy/=zl; zz/=zl;
+    let xx = up[1]*zz - up[2]*zy, xy = up[2]*zx - up[0]*zz, xz = up[0]*zy - up[1]*zx;
+    let xl = Math.hypot(xx, xy, xz) || 1; xx/=xl; xy/=xl; xz/=xl;
+    let yx = zy*xz - zz*xy, yy = zz*xx - zx*xz, yz = zx*xy - zy*xx;
+    return new Float32Array([
+      xx, yx, zx, 0,
+      xy, yy, zy, 0,
+      xz, yz, zz, 0,
+      -(xx*eye[0]+xy*eye[1]+xz*eye[2]),
+      -(yx*eye[0]+yy*eye[1]+yz*eye[2]),
+      -(zx*eye[0]+zy*eye[1]+zz*eye[2]), 1
+    ]);
+  }
+  function mat4TRS(tx, ty, tz, rx, ry, rz, sx, sy, sz) {
+    const cx = Math.cos(rx), sxr = Math.sin(rx);
+    const cy = Math.cos(ry), syr = Math.sin(ry);
+    const cz = Math.cos(rz), szr = Math.sin(rz);
+    const r00 = cy*cz + syr*sxr*szr, r01 = cz*syr*sxr - cy*szr, r02 = syr*cx;
+    const r10 = cx*szr,               r11 = cx*cz,               r12 = -sxr;
+    const r20 = cy*sxr*szr - syr*cz, r21 = syr*szr + cy*sxr*cz, r22 = cy*cx;
+    return new Float32Array([
+      r00*sx, r10*sx, r20*sx, 0,
+      r01*sy, r11*sy, r21*sy, 0,
+      r02*sz, r12*sz, r22*sz, 0,
+      tx,     ty,     tz,     1
+    ]);
+  }
+
+  // =========================================================================
+  // 6. PROCEDURAL 3D MESHES
+  // =========================================================================
+  function uploadMesh(pos, norm, idx) {
+    const vb = gl.createBuffer();
+    gl.bindBuffer(gl.ARRAY_BUFFER, vb);
+    gl.bufferData(gl.ARRAY_BUFFER, new Float32Array(pos), gl.STATIC_DRAW);
+
+    const nb = gl.createBuffer();
+    gl.bindBuffer(gl.ARRAY_BUFFER, nb);
+    gl.bufferData(gl.ARRAY_BUFFER, new Float32Array(norm), gl.STATIC_DRAW);
+
+    const ib = gl.createBuffer();
+    gl.bindBuffer(gl.ELEMENT_ARRAY_BUFFER, ib);
+    gl.bufferData(gl.ELEMENT_ARRAY_BUFFER, new Uint16Array(idx), gl.STATIC_DRAW);
+
+    return { vb, nb, ib, count: idx.length };
+  }
+
+  function makeBox() {
+    const p = [
+      -0.5,-0.5, 0.5,  0.5,-0.5, 0.5,  0.5, 0.5, 0.5, -0.5, 0.5, 0.5,
+       0.5,-0.5,-0.5, -0.5,-0.5,-0.5, -0.5, 0.5,-0.5,  0.5, 0.5,-0.5,
+      -0.5, 0.5, 0.5,  0.5, 0.5, 0.5,  0.5, 0.5,-0.5, -0.5, 0.5,-0.5,
+      -0.5,-0.5,-0.5,  0.5,-0.5,-0.5,  0.5,-0.5, 0.5, -0.5,-0.5, 0.5,
+       0.5,-0.5, 0.5,  0.5,-0.5,-0.5,  0.5, 0.5,-0.5,  0.5, 0.5, 0.5,
+      -0.5,-0.5,-0.5, -0.5,-0.5, 0.5, -0.5, 0.5, 0.5, -0.5, 0.5,-0.5
+    ];
+    const n = [
+       0,0,1, 0,0,1, 0,0,1, 0,0,1,
+       0,0,-1, 0,0,-1, 0,0,-1, 0,0,-1,
+       0,1,0, 0,1,0, 0,1,0, 0,1,0,
+       0,-1,0, 0,-1,0, 0,-1,0, 0,-1,0,
+       1,0,0, 1,0,0, 1,0,0, 1,0,0,
+      -1,0,0, -1,0,0, -1,0,0, -1,0,0
+    ];
+    const idx = [];
+    for (let i = 0; i < 6; i++) {
+      const o = i * 4;
+      idx.push(o, o+1, o+2, o, o+2, o+3);
+    }
+    return uploadMesh(p, n, idx);
+  }
+
+  function makeCylinder(segs, capped) {
+    const p = [], n = [], idx = [];
+    for (let i = 0; i <= segs; i++) {
+      const a = (i / segs) * Math.PI * 2;
+      const c = Math.cos(a), s = Math.sin(a);
+      p.push(c*0.5, -0.5, s*0.5,  c*0.5, 0.5, s*0.5);
+      n.push(c, 0, s,  c, 0, s);
+    }
+    for (let i = 0; i < segs; i++) {
+      const o = i * 2;
+      idx.push(o, o+1, o+3, o, o+3, o+2);
+    }
+    if (capped) {
+      const topC = p.length / 3; p.push(0, 0.5, 0); n.push(0, 1, 0);
+      const botC = p.length / 3; p.push(0, -0.5, 0); n.push(0, -1, 0);
+      const startTop = p.length / 3;
+      for (let i = 0; i <= segs; i++) {
+        const a = (i / segs) * Math.PI * 2;
+        p.push(Math.cos(a)*0.5, 0.5, Math.sin(a)*0.5); n.push(0, 1, 0);
+      }
+      const startBot = p.length / 3;
+      for (let i = 0; i <= segs; i++) {
+        const a = (i / segs) * Math.PI * 2;
+        p.push(Math.cos(a)*0.5, -0.5, Math.sin(a)*0.5); n.push(0, -1, 0);
+      }
+      for (let i = 0; i < segs; i++) {
+        idx.push(topC, startTop+i+1, startTop+i);
+        idx.push(botC, startBot+i, startBot+i+1);
+      }
+    }
+    return uploadMesh(p, n, idx);
+  }
+
+  function makeSphere(lat, lon) {
+    const p = [], n = [], idx = [];
+    for (let y = 0; y <= lat; y++) {
+      const v = y / lat, phi = v * Math.PI;
+      for (let x = 0; x <= lon; x++) {
+        const u = x / lon, theta = u * Math.PI * 2;
+        const nx = Math.sin(phi) * Math.cos(theta);
+        const ny = Math.cos(phi);
+        const nz = Math.sin(phi) * Math.sin(theta);
+        p.push(nx * 0.5, ny * 0.5, nz * 0.5);
+        n.push(nx, ny, nz);
+      }
+    }
+    for (let y = 0; y < lat; y++) {
+      for (let x = 0; x < lon; x++) {
+        const a = y * (lon + 1) + x;
+        const b = a + lon + 1;
+        idx.push(a, b, a+1, b, b+1, a+1);
+      }
+    }
+    return uploadMesh(p, n, idx);
+  }
+
+  function makeTorus(R, r, segR, segr) {
+    const p = [], n = [], idx = [];
+    for (let i = 0; i <= segR; i++) {
+      const u = (i / segR) * Math.PI * 2;
+      const cu = Math.cos(u), su = Math.sin(u);
+      for (let j = 0; j <= segr; j++) {
+        const v = (j / segr) * Math.PI * 2;
+        const cv = Math.cos(v), sv = Math.sin(v);
+        const x = (R + r * cv) * cu;
+        const y = r * sv;
+        const z = (R + r * cv) * su;
+        p.push(x, y, z);
+        n.push(cv * cu, sv, cv * su);
+      }
+    }
+    for (let i = 0; i < segR; i++) {
+      for (let j = 0; j < segr; j++) {
+        const a = i * (segr + 1) + j;
+        const b = (i + 1) * (segr + 1) + j;
+        idx.push(a, b, a+1, b, b+1, a+1);
+      }
+    }
+    return uploadMesh(p, n, idx);
+  }
+
+  const MESH = {
+    box: makeBox(),
+    cyl: makeCylinder(28, true),
+    cylOpen: makeCylinder(32, false),
+    sphere: makeSphere(16, 22),
+    torus: makeTorus(0.5, 0.045, 36, 10)
+  };
+
+  function bindAndDraw(mesh, modelMat, color, emissive, alpha, metal, rough, isGround) {
+    gl.bindBuffer(gl.ARRAY_BUFFER, mesh.vb);
+    gl.enableVertexAttribArray(M.aPos);
+    gl.vertexAttribPointer(M.aPos, 3, gl.FLOAT, false, 0, 0);
+
+    gl.bindBuffer(gl.ARRAY_BUFFER, mesh.nb);
+    gl.enableVertexAttribArray(M.aNorm);
+    gl.vertexAttribPointer(M.aNorm, 3, gl.FLOAT, false, 0, 0);
+
+    gl.bindBuffer(gl.ELEMENT_ARRAY_BUFFER, mesh.ib);
+
+    gl.uniformMatrix4fv(M.uModel, false, modelMat);
+    gl.uniform3fv(M.uColor, color);
+    gl.uniform3fv(M.uEmissive, emissive || [0,0,0]);
+    gl.uniform1f(M.uAlpha, alpha !== undefined ? alpha : 1.0);
+    gl.uniform1f(M.uMetal, metal !== undefined ? metal : 0.6);
+    gl.uniform1f(M.uRough, rough !== undefined ? rough : 0.35);
+    gl.uniform1f(M.uIsGround, isGround ? 1.0 : 0.0);
+
+    gl.drawElements(gl.TRIANGLES, mesh.count, gl.UNSIGNED_SHORT, 0);
+  }
+
+  // =========================================================================
+  // 7. SWARM AI & BIO-ACOUSTIC PARTICLES
+  // =========================================================================
+  const MAX_PARTICLES = 420;
+  const partPos = new Float32Array(MAX_PARTICLES * 3);
+  const partCol = new Float32Array(MAX_PARTICLES * 3);
+  const partSize = new Float32Array(MAX_PARTICLES);
+  const partVB = gl.createBuffer();
+  const partCB = gl.createBuffer();
+  const partSB = gl.createBuffer();
+
+  const swarmAgents = [];
+  for (let i = 0; i < 240; i++) {
+    swarmAgents.push({
+      angle: Math.random() * Math.PI * 2,
+      radius: 0.4 + Math.random() * 1.1,
+      y: 1.2 + Math.random() * 2.8,
+      speed: (0.6 + Math.random() * 1.4) * (Math.random() > 0.5 ? 1 : -1),
+      zone: i % 3
+    });
+  }
+
+  function updateParticles(dt) {
+    let idx = 0;
+    const t = state.time;
+    const rpmFactor = state.rpm / 180;
+    const ex = state.explode;
+    const ec = state.emoColor;
+
+    const count = Math.min(state.swarmCount, 240);
+    for (let i = 0; i < count; i++) {
+      const ag = swarmAgents[i];
+      ag.angle += ag.speed * dt * rpmFactor * (0.7 + state.a * 0.9);
+      const bob = Math.sin(t * 2.5 + i) * 0.14;
+      let cx = 0, cy = ag.y + bob, cz = 0;
+      let r = ag.radius;
+      if (ag.zone === 0) {
+        cx = -4.2 - ex * 1.2;
+        r *= 0.85;
+      } else if (ag.zone === 2) {
+        cx = 4.2 + ex * 1.2;
+        r *= 0.85;
       } else {
-        pathwayLabel.textContent = currentLang === 'es' ? "Translocación de Cromoproteínas Bioluminiscentes" : currentLang === 'zh' ? "生物荧光色原核糖体偶联" : "Chromoprotein Luminescent Synthesis";
-        compoundLabel.textContent = currentLang === 'es' ? "Pigmentos Fluorescentes BioCromáticos" : currentLang === 'zh' ? "多波段光谱自发光分子" : "Bioluminescent Multi-pigments";
-        descLabel.textContent = d.modeBioartDesc;
+        cy = 2.6 + Math.sin(ag.angle * 2.0 + t) * 1.1;
+        r = 1.3 + (i % 5) * 0.22 + ex * 0.6;
       }
-    }
+      partPos[idx*3]   = cx + Math.cos(ag.angle) * r;
+      partPos[idx*3+1] = cy;
+      partPos[idx*3+2] = cz + Math.sin(ag.angle) * r;
 
-    function updateSliders() {
-      simParams.viscosity = parseInt(document.getElementById('sli-vis').value);
-      simParams.frequency = parseInt(document.getElementById('sli-freq').value);
-      simParams.membrane = parseInt(document.getElementById('sli-mem').value);
-      simParams.bacteriaCount = parseInt(document.getElementById('sli-count').value);
-      simParams.cohesion = parseInt(document.getElementById('sli-cohesion').value);
-
-      document.getElementById('val-sli-vis').textContent = simParams.viscosity + "%";
-      document.getElementById('val-sli-freq').textContent = simParams.frequency + " Hz";
-      document.getElementById('val-sli-mem').textContent = simParams.membrane + "%";
-      document.getElementById('val-sli-count').textContent = simParams.bacteriaCount;
-      document.getElementById('val-sli-cohesion').textContent = simParams.cohesion + "%";
-
-      updateDescriptions();
-    }
-
-    function updateShaders() {
-      simParams.useGrid = document.getElementById('chk-grid').checked;
-      simParams.useBloom = document.getElementById('chk-bloom').checked;
-    }
-
-    function toggleARMode() {
-      simParams.useAR = document.getElementById('chk-ar').checked;
-      const bdr = document.getElementById('ar-backdrop');
-      const wmk = document.getElementById('watermark-ar-lbl');
-      if (simParams.useAR) {
-        bdr.style.display = 'flex';
-        if (wmk) wmk.style.display = 'flex';
-        addLog("AR Backdrop mode initiated (desk visual mockup)");
+      if (ag.zone === 2) {
+        partCol[idx*3] = ec[0] * 0.7 + 0.1;
+        partCol[idx*3+1] = ec[1] * 0.9 + 0.2;
+        partCol[idx*3+2] = ec[2] * 0.8 + 0.2;
+      } else if (ag.zone === 1) {
+        partCol[idx*3] = i % 2 === 0 ? 0.31 : 0.55;
+        partCol[idx*3+1] = i % 2 === 0 ? 0.76 : 0.36;
+        partCol[idx*3+2] = 0.97;
       } else {
-        bdr.style.display = 'none';
-        if (wmk) wmk.style.display = 'none';
-        addLog("AR Backdrop terminated");
+        partCol[idx*3] = 0.31; partCol[idx*3+1] = 0.85; partCol[idx*3+2] = 0.98;
+      }
+      partSize[idx] = ag.zone === 1 ? 10.5 : 8.0;
+      idx++;
+    }
+
+    const streamCount = 90;
+    for (let i = 0; i < streamCount && idx < MAX_PARTICLES; i++) {
+      const u = ((i / streamCount) + t * 0.42 * (0.6 + state.a * 0.8)) % 1.0;
+      const x = -4.2 + u * 8.4;
+      const waveY = 2.6 + Math.sin(u * Math.PI * 4.0 - t * 6.0) * 0.35 * state.amp;
+      const waveZ = Math.cos(u * Math.PI * 3.0 + t * 4.0) * 0.25;
+      partPos[idx*3] = x;
+      partPos[idx*3+1] = waveY;
+      partPos[idx*3+2] = waveZ;
+      partCol[idx*3] = u < 0.5 ? 0.31 : ec[0];
+      partCol[idx*3+1] = u < 0.5 ? 0.76 : ec[1];
+      partCol[idx*3+2] = u < 0.5 ? 0.97 : ec[2];
+      partSize[idx] = 9.0;
+      idx++;
+    }
+
+    if (state.hybridOn) {
+      for (let i = 0; i < 48 && idx < MAX_PARTICLES; i++) {
+        const u = ((i / 48) + t * 0.35) % 1.0;
+        const side = i % 2 === 0 ? -1 : 1;
+        const px = side * (11.5 - u * 7.2);
+        const pz = -8.0 + u * 8.0;
+        partPos[idx*3] = px;
+        partPos[idx*3+1] = 0.35 + Math.sin(u * Math.PI) * 0.5;
+        partPos[idx*3+2] = pz;
+        partCol[idx*3] = 0.06; partCol[idx*3+1] = 0.82; partCol[idx*3+2] = 0.55;
+        partSize[idx] = 8.5;
+        idx++;
       }
     }
 
-    // STATE CONTROL HANDLERS FOR OFFLINE INTEGRATION
-    let offlineShields = [true, true, true];
-    let offlineStorm = true;
-    let offlineBattery = 94;
-    let selectedNodeId = null;
+    return idx;
+  }
 
-    function toggleOfflineShield(index) {
-      offlineShields[index] = !offlineShields[index];
-      const dot = document.getElementById('status-shield-' + (index + 1));
-      if (dot) {
-        if (offlineShields[index]) {
-          dot.style.background = '#10b981';
-          dot.style.boxShadow = '0 0 6px #10b981';
+  // =========================================================================
+  // 8. 3D SCENE RENDERING (HERO BIOX + ARCHITECTURAL CAMPUS)
+  // =========================================================================
+  const COL_TITANIUM = [0.22, 0.27, 0.34];
+  const COL_SILVER   = [0.68, 0.74, 0.82];
+  const COL_CLINICAL = [0.88, 0.92, 0.96];
+  const COL_ANTHRAC  = [0.11, 0.14, 0.20];
+  const COL_CYAN     = [0.31, 0.76, 0.97];
+  const COL_TEAL     = [0.02, 0.71, 0.83];
+  const COL_VIOLET   = [0.55, 0.36, 0.96];
+  const COL_GREEN    = [0.06, 0.73, 0.51];
+  const COL_ASPHALT  = [0.10, 0.13, 0.18];
+
+  const labels3D = [
+    { id: 'lblHuman',     pos: [-4.2, 5.2, 0],   cls: '' },
+    { id: 'lblCore',      pos: [0, 5.1, 0],      cls: 'core' },
+    { id: 'lblBio',       pos: [4.2, 5.2, 0],    cls: '' },
+    { id: 'lblCollector', pos: [0, 6.7, 0],      cls: '' },
+    { id: 'lblMainBldg',  pos: [-8.5, 7.6, -11], cls: 'building' },
+    { id: 'lblAiInst',    pos: [9.5, 8.6, -10.5],cls: 'building' },
+    { id: 'lblLab',       pos: [0, 4.4, -10.5],  cls: 'building' },
+    { id: 'lblParking',   pos: [-11.5, 2.2, 8.5],cls: 'building' }
+  ];
+
+  function projectToScreen(pos, proj, view) {
+    const x = pos[0], y = pos[1], z = pos[2];
+    const vx = view[0]*x + view[4]*y + view[8]*z + view[12];
+    const vy = view[1]*x + view[5]*y + view[9]*z + view[13];
+    const vz = view[2]*x + view[6]*y + view[10]*z + view[14];
+    const vw = view[3]*x + view[7]*y + view[11]*z + view[15];
+    const cx = proj[0]*vx + proj[4]*vy + proj[8]*vz + proj[12]*vw;
+    const cy = proj[1]*vx + proj[5]*vy + proj[9]*vz + proj[13]*vw;
+    const cw = proj[3]*vx + proj[7]*vy + proj[11]*vz + proj[15]*vw;
+    if (cw <= 0.1) return null;
+    return {
+      x: (cx / cw * 0.5 + 0.5) * window.innerWidth,
+      y: (-cy / cw * 0.5 + 0.5) * window.innerHeight
+    };
+  }
+
+  function drawScene(proj, view, eye) {
+    const t = state.time;
+    const ex = state.explode;
+    const ec = state.emoColor;
+    const pulse = 0.5 + 0.5 * Math.sin(t * 3.5);
+
+    gl.useProgram(mainProg);
+    gl.uniformMatrix4fv(M.uProj, false, proj);
+    gl.uniformMatrix4fv(M.uView, false, view);
+    gl.uniform3fv(M.uCamPos, eye);
+    gl.uniform1f(M.uTime, t);
+    gl.uniform1f(M.uFreq, state.freq);
+    gl.uniform1f(M.uAmp, state.amp);
+    gl.uniform1i(M.uShaderMode, state.shaderMode);
+    gl.uniform3fv(M.uCoreColor, ec);
+
+    // A. CAMPUS GROUND, ROADS, PARKING & LANDSCAPING
+    bindAndDraw(MESH.box, mat4TRS(0, -0.25, 0, 0,0,0, 48, 0.5, 42), [0.08, 0.11, 0.17], [0,0,0], 1, 0.2, 0.8, true);
+
+    bindAndDraw(MESH.cyl, mat4TRS(0, 0.12, 0, 0,0,0, 15.5, 0.24, 10.5), COL_TITANIUM, [0,0,0], 1, 0.7, 0.35);
+    bindAndDraw(MESH.cyl, mat4TRS(0, 0.28, 0, 0,0,0, 13.8, 0.14, 8.8), COL_CLINICAL, [0,0,0], 1, 0.2, 0.5);
+    bindAndDraw(MESH.torus, mat4TRS(0, 0.36, 0, 0,0,0, 13.8, 0.3, 8.8), COL_CYAN, [0.1, 0.35, 0.55], 1, 0.8, 0.2);
+
+    bindAndDraw(MESH.box, mat4TRS(0, 0.02, 11.5, 0,0,0, 38, 0.04, 4.2), COL_ASPHALT, [0,0,0], 1, 0.1, 0.9);
+    bindAndDraw(MESH.box, mat4TRS(-11.5, 0.03, 7.6, 0,0,0, 11.5, 0.05, 5.2), COL_ASPHALT, [0,0,0], 1, 0.1, 0.9);
+
+    for (let i = 0; i < 5; i++) {
+      const px = -15.6 + i * 2.05;
+      bindAndDraw(MESH.box, mat4TRS(px - 0.9, 0.06, 7.4, 0,0,0, 0.08, 0.02, 3.2), COL_CLINICAL, [0,0,0], 1, 0.1, 0.8);
+      if (i !== 2) {
+        const carCol = i % 2 === 0 ? COL_SILVER : COL_TITANIUM;
+        bindAndDraw(MESH.box, mat4TRS(px, 0.32, 7.5, 0,0,0, 1.35, 0.42, 2.5), carCol, [0,0,0], 1, 0.85, 0.2);
+        bindAndDraw(MESH.box, mat4TRS(px, 0.62, 7.4, 0,0,0, 1.15, 0.28, 1.3), COL_ANTHRAC, [0.02,0.08,0.12], 1, 0.9, 0.1);
+        bindAndDraw(MESH.box, mat4TRS(px, 0.34, 8.76, 0,0,0, 1.1, 0.07, 0.04), COL_CYAN, [0.2, 0.6, 0.9], 1, 0.5, 0.2);
+      }
+    }
+
+    for (let i = -1; i <= 1; i += 2) {
+      bindAndDraw(MESH.cyl, mat4TRS(i * 9.5, 1.8, 6.2, 0,0,0, 0.12, 3.6, 0.12), COL_SILVER, [0,0,0], 1, 0.8, 0.2);
+      bindAndDraw(MESH.box, mat4TRS(i * 9.5, 3.65, 6.2, 0,0,0, 0.5, 0.12, 0.25), COL_CLINICAL, [0.25, 0.65, 0.9], 1, 0.5, 0.2);
+    }
+
+    // B. INSTITUTIONAL BUILDINGS
+    bindAndDraw(MESH.box, mat4TRS(-9.0, 2.8, -11.5, 0,0,0, 10.5, 5.6, 6.5), COL_TITANIUM, [0,0,0], 1, 0.7, 0.35);
+    bindAndDraw(MESH.box, mat4TRS(-11.8, 1.8, -10.8, 0,0,0, 4.8, 3.6, 7.2), COL_CLINICAL, [0,0,0], 1, 0.2, 0.5);
+    bindAndDraw(MESH.box, mat4TRS(-8.5, 5.75, -8.2, 0,0,0, 8.2, 0.38, 0.2), COL_CYAN, [0.15, 0.55, 0.85], 1, 0.6, 0.2);
+    for (let s = 0; s < 3; s++) {
+      bindAndDraw(MESH.box, mat4TRS(-10.5 + s * 2.2, 5.85, -11.8, 0.22,0,0, 1.8, 0.08, 2.6), [0.06, 0.18, 0.36], [0.02, 0.12, 0.22], 1, 0.9, 0.15);
+    }
+
+    bindAndDraw(MESH.box, mat4TRS(9.5, 3.4, -11.0, 0, 0.12, 0, 8.2, 6.8, 6.2), COL_ANTHRAC, [0,0,0], 1, 0.75, 0.3);
+    for (let f = -2; f <= 2; f++) {
+      bindAndDraw(MESH.box, mat4TRS(9.5 + f * 1.4, 3.5, -7.85, 0, 0.12, 0, 0.18, 6.2, 0.25), COL_SILVER, [0,0,0], 1, 0.85, 0.2);
+      bindAndDraw(MESH.box, mat4TRS(9.5 + f * 1.4, 3.5, -7.72, 0, 0.12, 0, 0.06, 5.6, 0.08), COL_VIOLET, [0.35, 0.18, 0.75], 1, 0.5, 0.2);
+    }
+    bindAndDraw(MESH.sphere, mat4TRS(9.5, 6.8, -11.0, 0,0,0, 3.4, 2.0, 3.4), COL_SILVER, [0.08, 0.25, 0.45], 1, 0.8, 0.25);
+
+    bindAndDraw(MESH.box, mat4TRS(0, 1.6, -10.5, 0,0,0, 8.4, 3.2, 4.6), COL_CLINICAL, [0,0,0], 1, 0.25, 0.45);
+    for (let b = -2; b <= 2; b += 2) {
+      bindAndDraw(MESH.box, mat4TRS(b * 1.3, 0.9, -7.2, 0,0,0, 1.6, 0.8, 0.7), COL_SILVER, [0,0,0], 1, 0.7, 0.3);
+      bindAndDraw(MESH.cyl, mat4TRS(b * 1.3, 1.55, -7.2, 0,0,0, 0.32, 0.55, 0.32), COL_CYAN, [0.1, 0.45, 0.65], 1, 0.4, 0.2);
+    }
+    for (const h of [[-2.4, -6.3], [2.2, -6.5], [-6.2, 1.8], [6.4, 1.6]]) {
+      bindAndDraw(MESH.cyl, mat4TRS(h[0], 0.85, h[1], 0,0,0, 0.32, 1.25, 0.32), COL_CLINICAL, [0,0,0], 1, 0.2, 0.6);
+      bindAndDraw(MESH.sphere, mat4TRS(h[0], 1.68, h[1], 0,0,0, 0.26, 0.26, 0.26), COL_SILVER, [0,0,0], 1, 0.3, 0.5);
+    }
+
+    // C. HERO 3D APPARATUS (EL NÚCLEO TRINARIO + DUAL BIOREACTORS)
+    const leftX  = -4.2 - ex * 1.4;
+    const rightX =  4.2 + ex * 1.4;
+    const capLift = ex * 1.1;
+
+    // 1. LEFT BIOREACTOR: Capa Humana / Afectiva
+    bindAndDraw(MESH.cyl, mat4TRS(leftX, 0.65, 0, 0,0,0, 2.35, 0.6, 2.35), COL_TITANIUM, [0,0,0], 1, 0.85, 0.25);
+    bindAndDraw(MESH.cyl, mat4TRS(leftX, 4.35 + capLift, 0, 0,0,0, 2.35, 0.5, 2.35), COL_TITANIUM, [0,0,0], 1, 0.85, 0.25);
+    bindAndDraw(MESH.torus, mat4TRS(leftX, 1.0, 0, 0,0,0, 2.4, 0.25, 2.4), COL_CYAN, [0.1, 0.45, 0.7], 1, 0.8, 0.2);
+    const vib = Math.sin(t * (6.0 + state.freq * 0.005)) * 0.08 * state.amp;
+    bindAndDraw(MESH.torus, mat4TRS(leftX, 2.5 + vib, 0, 0,0,0, 1.4, 0.35, 1.4), COL_VIOLET, [0.35, 0.15, 0.75], 1, 0.6, 0.2);
+    bindAndDraw(MESH.cyl, mat4TRS(leftX, 2.5, 0, 0,0,0, 0.35, 2.8, 0.35), COL_SILVER, [0.05, 0.25, 0.4], 1, 0.9, 0.2);
+
+    // 2. RIGHT BIOREACTOR: Capa Biológica / Sintética
+    const bs = state.bioScale;
+    bindAndDraw(MESH.cyl, mat4TRS(rightX, 0.65*bs, 0, 0,0,0, 2.35*bs, 0.6*bs, 2.35*bs), COL_TITANIUM, [0,0,0], 1, 0.85, 0.25);
+    bindAndDraw(MESH.cyl, mat4TRS(rightX, 4.35 + capLift, 0, 0,0,0, 2.35, 0.5, 2.35), COL_TITANIUM, [0,0,0], 1, 0.85, 0.25);
+    bindAndDraw(MESH.torus, mat4TRS(rightX, 1.0, 0, 0,0,0, 2.4, 0.25, 2.4), ec, [ec[0]*0.5, ec[1]*0.5, ec[2]*0.5], 1, 0.8, 0.2);
+    bindAndDraw(MESH.cyl, mat4TRS(rightX, 2.5, 0, 0, t * (state.rpm / 60), 0, 0.28, 2.9, 0.28), COL_SILVER, [0,0,0], 1, 0.9, 0.18);
+    bindAndDraw(MESH.box, mat4TRS(rightX, 1.45, 0, 0, t * (state.rpm / 40), 0, 1.35, 0.12, 0.25), COL_SILVER, [0,0,0], 1, 0.9, 0.2);
+    bindAndDraw(MESH.cyl, mat4TRS(rightX, 1.05, 0, 0,0,0, 1.4, 0.16, 1.4), ec, [ec[0]*0.6, ec[1]*0.6, ec[2]*0.6], 1, 0.5, 0.2);
+    // Passive acoustic insulation ring + extraction port + propagating acoustic wave ring
+    bindAndDraw(MESH.torus, mat4TRS(rightX, 3.85 + capLift*0.5, 0, 0,0,0, 2.32, 0.22, 2.32), COL_ANTHRAC, [0,0,0], 1, 0.2, 0.85);
+    bindAndDraw(MESH.cyl, mat4TRS(rightX + 1.25, 1.25, 0, 0,0,Math.PI/2, 0.22, 0.55, 0.22), COL_SILVER, [0.05,0.3,0.2], 1, 0.85, 0.2);
+    if (state.consent && !state.controlMode) {
+      const wProg = (t * (1.2 + state.freq * 0.0006)) % 1.0;
+      const wRad = 0.5 + wProg * 1.45;
+      const wY = 1.2 + wProg * 2.5;
+      bindAndDraw(MESH.torus, mat4TRS(rightX, wY, 0, 0,0,0, wRad, 0.2, wRad), ec, [ec[0]*0.7, ec[1]*0.7, ec[2]*0.7], 1, 0.5, 0.2);
+    }
+
+    // 3. CENTER: EL NÚCLEO TRINARIO
+    const coreScale = 1.0 + 0.08 * pulse;
+    bindAndDraw(MESH.sphere, mat4TRS(0, 2.6, 0, 0, t*0.5, 0, 1.35*coreScale, 1.35*coreScale, 1.35*coreScale),
+      COL_CLINICAL, [ec[0]*0.45 + 0.1, ec[1]*0.45 + 0.25, ec[2]*0.45 + 0.35], 1, 0.4, 0.2);
+    bindAndDraw(MESH.torus, mat4TRS(0, 2.6, 0, 0.55 + t*0.4, t*0.7, 0, 2.8 + ex*0.6, 2.8 + ex*0.6, 2.8 + ex*0.6),
+      COL_TEAL, [0.05, 0.45, 0.55], 1, 0.85, 0.2);
+    bindAndDraw(MESH.torus, mat4TRS(0, 2.6, 0, -0.65, -t*0.55, 0.5 + t*0.3, 3.2 + ex*0.8, 3.2 + ex*0.8, 3.2 + ex*0.8),
+      COL_VIOLET, [0.32, 0.15, 0.65], 1, 0.85, 0.2);
+    bindAndDraw(MESH.torus, mat4TRS(0, 2.6, 0, Math.PI/2, 0, t*0.35, 3.6 + ex*0.9, 3.6 + ex*0.9, 3.6 + ex*0.9),
+      COL_SILVER, [0.05, 0.15, 0.25], 1, 0.9, 0.15);
+
+    const nodeAngles = [0, Math.PI/2, Math.PI, Math.PI*1.5];
+    for (let k = 0; k < 4; k++) {
+      const na = nodeAngles[k] + t * 0.45;
+      const nr = 1.95 + ex * 0.5;
+      const nx = Math.cos(na) * nr;
+      const ny = 2.6 + Math.sin(na) * nr * 0.65;
+      const nz = Math.sin(na * 2.0) * 0.6;
+      const ncol = k % 2 === 0 ? COL_CYAN : COL_VIOLET;
+      bindAndDraw(MESH.sphere, mat4TRS(nx, ny, nz, 0,0,0, 0.42, 0.42, 0.42), ncol, [ncol[0]*0.6, ncol[1]*0.6, ncol[2]*0.6], 1, 0.7, 0.2);
+    }
+
+    // 4. TOP HORIZONTAL COLLECTOR
+    const topY = 5.65 + capLift * 1.2;
+    bindAndDraw(MESH.cyl, mat4TRS(0, topY, 0, 0, 0, Math.PI/2, 1.05, 3.2, 1.05), COL_TITANIUM, [0.04, 0.18, 0.26], 1, 0.85, 0.25);
+    bindAndDraw(MESH.cyl, mat4TRS(-1.65, topY, 0, 0, 0, Math.PI/2, 1.15, 0.22, 1.15), COL_CYAN, [0.15, 0.5, 0.7], 1, 0.7, 0.2);
+    bindAndDraw(MESH.cyl, mat4TRS(1.65, topY, 0, 0, 0, Math.PI/2, 1.15, 0.22, 1.15), COL_GREEN, [0.05, 0.45, 0.3], 1, 0.7, 0.2);
+
+    bindAndDraw(MESH.box, mat4TRS(-2.2, 2.6, 0, 0,0,0, 2.2, 0.14, 0.14), COL_SILVER, [0.05, 0.2, 0.3], 1, 0.85, 0.2);
+    bindAndDraw(MESH.box, mat4TRS(2.2, 2.6, 0, 0,0,0, 2.2, 0.14, 0.14), COL_SILVER, [0.05, 0.25, 0.2], 1, 0.85, 0.2);
+
+    // D. TRANSPARENT BOROSILICATE GLASS CHAMBERS & CURTAIN WALLS
+    gl.enable(gl.BLEND);
+    gl.blendFunc(gl.SRC_ALPHA, gl.ONE_MINUS_SRC_ALPHA);
+    gl.depthMask(false);
+
+    bindAndDraw(MESH.cylOpen, mat4TRS(leftX, 2.5 + capLift*0.3, 0, 0,0,0, 2.15, 3.2, 2.15),
+      [0.35, 0.78, 0.96], [0.04, 0.15, 0.25], 0.26, 0.9, 0.08);
+    bindAndDraw(MESH.cylOpen, mat4TRS(rightX, 2.5 + capLift*0.3, 0, 0,0,0, 2.15, 3.2, 2.15),
+      [ec[0]*0.6+0.2, ec[1]*0.6+0.3, ec[2]*0.6+0.3], [ec[0]*0.15, ec[1]*0.15, ec[2]*0.15], 0.28, 0.9, 0.08);
+
+    bindAndDraw(MESH.box, mat4TRS(0, 1.6, -8.15, 0,0,0, 8.0, 2.6, 0.12), [0.35, 0.82, 0.98], [0.04, 0.18, 0.26], 0.32, 0.9, 0.1);
+    bindAndDraw(MESH.box, mat4TRS(-9.0, 2.8, -8.22, 0,0,0, 9.6, 4.6, 0.12), [0.35, 0.82, 0.98], [0.03, 0.14, 0.22], 0.28, 0.9, 0.1);
+
+    gl.depthMask(true);
+    gl.disable(gl.BLEND);
+  }
+
+  // =========================================================================
+  // 9. OSCILLOSCOPE & TELEMETRY UPDATE
+  // =========================================================================
+  const waveCanvas = document.getElementById('waveCanvas');
+  const wctx = waveCanvas.getContext('2d');
+
+  function drawOscilloscope() {
+    const w = waveCanvas.width, h = waveCanvas.height;
+    wctx.clearRect(0, 0, w, h);
+
+    wctx.strokeStyle = 'rgba(79, 195, 247, 0.12)';
+    wctx.lineWidth = 1;
+    for (let x = 0; x < w; x += 28) {
+      wctx.beginPath(); wctx.moveTo(x, 0); wctx.lineTo(x, h); wctx.stroke();
+    }
+    wctx.beginPath(); wctx.moveTo(0, h/2); wctx.lineTo(w, h/2); wctx.stroke();
+
+    const ec = state.emoColor;
+    wctx.strokeStyle = `rgb(${Math.round(ec[0]*255)}, ${Math.round(ec[1]*255)}, ${Math.round(ec[2]*255)})`;
+    wctx.lineWidth = 2;
+    wctx.beginPath();
+    const freqNorm = state.freq / 300;
+    for (let x = 0; x < w; x++) {
+      const u = x / w;
+      const y = h/2 + Math.sin(u * Math.PI * 2 * freqNorm - state.time * 8.0) * (h * 0.36 * state.amp)
+                    * (0.7 + 0.3 * Math.cos(u * Math.PI * 3 + state.time * 3.0));
+      if (x === 0) wctx.moveTo(x, y); else wctx.lineTo(x, y);
+    }
+    wctx.stroke();
+  }
+
+  function updateHUD() {
+    const Mval = Math.min(0.99, Math.max(0.10, 0.42 * state.p + 0.35 * state.a + 0.23 * state.d));
+    if (state.rlAuto && state.running) {
+      state.rlReward = Math.min(0.99, Math.max(0.50, state.rlReward + (Mval - state.rlReward) * state.rlEta * 0.04));
+      state.yieldGain = 22.0 + Mval * 19.5 + state.rlReward * 4.2;
+    }
+
+    document.getElementById('kpi-freq').textContent = Math.round(state.freq) + ' Hz';
+    document.getElementById('kpi-yield').textContent = '+' + state.yieldGain.toFixed(1) + '%';
+    document.getElementById('kpi-m').textContent = Mval.toFixed(2);
+    document.getElementById('kpi-rl').textContent = state.rlReward.toFixed(2);
+
+    const ph = (7.05 + (state.p - 0.5) * 0.25).toFixed(2);
+    const temp = (36.8 + state.a * 0.6).toFixed(1);
+    const o2 = Math.round(78 + (state.rpm / 400) * 18);
+    document.getElementById('kpi-bio').textContent = `${ph} | ${temp}°C | ${o2}%`;
+
+    const kw = state.hybridOn ? (3.4 + state.amp * 1.9 + (state.rpm / 400) * 0.8).toFixed(2) : '0.00';
+    document.getElementById('kpi-energy').textContent = kw + ' kW';
+
+    const dict = I18N[state.lang];
+    const effectiveYield = (!state.consent || state.controlMode) ? 0.0 : state.yieldGain;
+    document.getElementById('kpi-yield').textContent = (effectiveYield > 0 ? '+' : '') + effectiveYield.toFixed(1) + '%';
+    document.getElementById('kpi-product').textContent = dict.products[state.mode][state.emo];
+
+    const strainMap = {
+      ecoli: 'Escherichia coli (CRISPR-Cas9 • TRPA1 + Piezo1)',
+      bsubtilis: 'Bacillus subtilis (CRISPR-Cas9 • TRPA1 + Piezo1)',
+      pputida: 'Pseudomonas putida (CRISPR-Cas9 • TRPA1 + Piezo1)'
+    };
+    document.getElementById('kpi-strain').textContent = strainMap[state.strain];
+    const pat = EMO_PRESETS[state.emo].pattern;
+    const rtpcr = (!state.consent || state.controlMode) ? '1.0× (Control)' : (1.8 + Mval * 1.1).toFixed(1) + '×';
+    document.getElementById('kpi-pattern').textContent = `${pat} • Q=${state.rlReward.toFixed(2)} • RT-qPCR: ${rtpcr}`;
+
+    const vPct = state.consent ? Math.round(65 + state.a * 30) : 0;
+    const fPct = state.consent ? Math.round(55 + state.p * 38) : 0;
+    const pPct = state.consent ? Math.round(50 + state.d * 42) : 0;
+    const cPct = (state.consent && !state.controlMode) ? Math.round(60 + Mval * 36) : 12;
+    document.getElementById('mm-v-val').textContent = vPct + '%';
+    document.getElementById('mm-v-bar').style.width = vPct + '%';
+    document.getElementById('mm-f-val').textContent = fPct + '%';
+    document.getElementById('mm-f-bar').style.width = fPct + '%';
+    document.getElementById('mm-p-val').textContent = pPct + '%';
+    document.getElementById('mm-p-bar').style.width = pPct + '%';
+    document.getElementById('mm-c-val').textContent = cPct + '%';
+    document.getElementById('mm-c-bar').style.width = cPct + '%';
+
+    const step = Math.floor(state.time * 1.1) % 6;
+    if (step !== state.activeStep) {
+      state.activeStep = step;
+      document.querySelectorAll('.pipe-step').forEach((el, i) => {
+        el.classList.toggle('active', i === step);
+      });
+    }
+  }
+
+  // =========================================================================
+  // 10. CAMERA CONTROLS (MOUSE, TOUCH, WHEEL)
+  // =========================================================================
+  let dragging = false, panning = false, lastX = 0, lastY = 0;
+  canvas.addEventListener('mousedown', e => {
+    dragging = true;
+    panning = (e.button === 2 || e.shiftKey);
+    lastX = e.clientX; lastY = e.clientY;
+    state.autoOrbit = false;
+    updateToggleButtons();
+  });
+  window.addEventListener('mouseup', () => { dragging = false; });
+  window.addEventListener('mousemove', e => {
+    if (!dragging) return;
+    const dx = e.clientX - lastX, dy = e.clientY - lastY;
+    lastX = e.clientX; lastY = e.clientY;
+    if (panning) {
+      const s = cam.dist * 0.0018;
+      cam.tTarget[0] -= (Math.cos(cam.yaw) * dx - Math.sin(cam.yaw) * dy) * s;
+      cam.tTarget[2] -= (Math.sin(cam.yaw) * dx + Math.cos(cam.yaw) * dy) * s;
+    } else {
+      cam.tYaw -= dx * 0.006;
+      cam.tPitch = Math.max(0.08, Math.min(1.42, cam.tPitch + dy * 0.005));
+    }
+  });
+  canvas.addEventListener('contextmenu', e => e.preventDefault());
+  canvas.addEventListener('wheel', e => {
+    e.preventDefault();
+    cam.tDist = Math.max(5.0, Math.min(44.0, cam.tDist + e.deltaY * 0.015));
+  }, { passive: false });
+
+  canvas.addEventListener('touchstart', e => {
+    if (e.touches.length === 1) {
+      dragging = true; panning = false;
+      lastX = e.touches[0].clientX; lastY = e.touches[0].clientY;
+      state.autoOrbit = false; updateToggleButtons();
+    }
+  }, { passive: true });
+  canvas.addEventListener('touchmove', e => {
+    if (!dragging || e.touches.length !== 1) return;
+    const dx = e.touches[0].clientX - lastX, dy = e.touches[0].clientY - lastY;
+    lastX = e.touches[0].clientX; lastY = e.touches[0].clientY;
+    cam.tYaw -= dx * 0.007;
+    cam.tPitch = Math.max(0.08, Math.min(1.42, cam.tPitch + dy * 0.006));
+  }, { passive: true });
+  canvas.addEventListener('touchend', () => { dragging = false; });
+
+  // =========================================================================
+  // 11. UI BINDINGS & LANGUAGE SWITCHING
+  // =========================================================================
+  function applyLanguage(lang) {
+    state.lang = lang;
+    const dict = I18N[lang];
+    document.querySelectorAll('[data-i18n]').forEach(el => {
+      const key = el.getAttribute('data-i18n');
+      if (dict[key]) el.textContent = dict[key];
+    });
+    updateToggleButtons();
+    updateHUD();
+    renderLabelsText();
+  }
+
+  function updateToggleButtons() {
+    const d = I18N[state.lang];
+    const playBtn = document.getElementById('btn-play');
+    playBtn.textContent = state.running ? d.simRunning : d.simPaused;
+    playBtn.classList.toggle('active', state.running);
+
+    const audBtn = document.getElementById('btn-audio');
+    audBtn.textContent = state.audioOn ? d.audioOn : d.audioOff;
+    audBtn.classList.toggle('active', state.audioOn);
+
+    const hybBtn = document.getElementById('btn-hybrid');
+    hybBtn.textContent = state.hybridOn ? d.hybridOn : d.hybridOff;
+    hybBtn.classList.toggle('active', state.hybridOn);
+
+    const rlBtn = document.getElementById('btn-rl-auto');
+    rlBtn.textContent = state.rlAuto ? d.rlAutoOn : d.rlAutoOff;
+    rlBtn.classList.toggle('active', state.rlAuto);
+
+    const orbBtn = document.getElementById('btn-orbit');
+    orbBtn.textContent = state.autoOrbit ? d.autoOrbit : d.autoOrbitOff;
+    orbBtn.classList.toggle('active', state.autoOrbit);
+  }
+
+  const labelsLayer = document.getElementById('labels-layer');
+  labels3D.forEach(item => {
+    const div = document.createElement('div');
+    div.className = 'label-3d ' + item.cls;
+    div.id = 'dom-' + item.id;
+    labelsLayer.appendChild(div);
+    item.el = div;
+  });
+  function renderLabelsText() {
+    const d = I18N[state.lang];
+    labels3D.forEach(item => { item.el.textContent = d[item.id]; });
+  }
+  renderLabelsText();
+
+  document.getElementById('lang-es').addEventListener('click', () => { setLangBtn('lang-es'); applyLanguage('es'); });
+  document.getElementById('lang-en').addEventListener('click', () => { setLangBtn('lang-en'); applyLanguage('en'); });
+  document.getElementById('lang-zh').addEventListener('click', () => { setLangBtn('lang-zh'); applyLanguage('zh'); });
+  function setLangBtn(id) {
+    ['lang-es', 'lang-en', 'lang-zh'].forEach(x => document.getElementById(x).classList.toggle('active', x === id));
+  }
+
+  document.getElementById('btn-play').addEventListener('click', () => { state.running = !state.running; updateToggleButtons(); });
+  document.getElementById('btn-audio').addEventListener('click', () => { state.audioOn = !state.audioOn; updateAudio(); updateToggleButtons(); });
+  document.getElementById('btn-labels').addEventListener('click', e => {
+    state.showLabels = !state.showLabels;
+    e.target.classList.toggle('active', state.showLabels);
+    labelsLayer.style.display = state.showLabels ? 'block' : 'none';
+  });
+  document.getElementById('btn-toggle-left').addEventListener('click', e => {
+    const p = document.getElementById('left-panel');
+    p.classList.toggle('collapsed');
+    e.target.classList.toggle('active', !p.classList.contains('collapsed'));
+  });
+  document.getElementById('btn-toggle-right').addEventListener('click', e => {
+    const p = document.getElementById('right-panel');
+    p.classList.toggle('collapsed');
+    e.target.classList.toggle('active', !p.classList.contains('collapsed'));
+  });
+
+  document.querySelectorAll('.mode-btn').forEach(btn => {
+    btn.addEventListener('click', () => {
+      document.querySelectorAll('.mode-btn').forEach(b => b.classList.remove('active'));
+      btn.classList.add('active');
+      state.mode = btn.dataset.mode;
+      updateHUD();
+    });
+  });
+
+  document.querySelectorAll('.emo-btn').forEach(btn => {
+    btn.addEventListener('click', () => {
+      document.querySelectorAll('.emo-btn').forEach(b => b.classList.remove('active'));
+      btn.classList.add('active');
+      state.emo = btn.dataset.emo;
+      const pr = EMO_PRESETS[state.emo];
+      state.freq = pr.freq; state.p = pr.p; state.a = pr.a; state.d = pr.d;
+      state.emoColor = pr.color;
+      document.getElementById('rng-p').value = pr.p; document.getElementById('val-p').textContent = pr.p.toFixed(2);
+      document.getElementById('rng-a').value = pr.a; document.getElementById('val-a').textContent = pr.a.toFixed(2);
+      document.getElementById('rng-d').value = pr.d; document.getElementById('val-d').textContent = pr.d.toFixed(2);
+      updateAudio();
+      updateHUD();
+    });
+  });
+
+  document.getElementById('rng-p').addEventListener('input', e => {
+    state.p = parseFloat(e.target.value); document.getElementById('val-p').textContent = state.p.toFixed(2); updateHUD();
+  });
+  document.getElementById('rng-a').addEventListener('input', e => {
+    state.a = parseFloat(e.target.value); document.getElementById('val-a').textContent = state.a.toFixed(2);
+    state.freq = 400 + state.a * 2000; updateAudio(); updateHUD();
+  });
+  document.getElementById('rng-d').addEventListener('input', e => {
+    state.d = parseFloat(e.target.value); document.getElementById('val-d').textContent = state.d.toFixed(2); updateHUD();
+  });
+  document.getElementById('rng-explode').addEventListener('input', e => {
+    state.explode = parseFloat(e.target.value); document.getElementById('val-explode').textContent = Math.round(state.explode * 100) + '%';
+  });
+  document.getElementById('rng-rpm').addEventListener('input', e => {
+    state.rpm = parseInt(e.target.value, 10); document.getElementById('val-rpm').textContent = state.rpm; updateHUD();
+  });
+  document.getElementById('rng-amp').addEventListener('input', e => {
+    state.amp = parseInt(e.target.value, 10) / 100; document.getElementById('val-amp').textContent = e.target.value + '%'; updateAudio();
+  });
+  document.getElementById('rng-swarm').addEventListener('input', e => {
+    state.swarmCount = parseInt(e.target.value, 10); document.getElementById('val-swarm').textContent = state.swarmCount;
+  });
+  document.getElementById('rng-rl').addEventListener('input', e => {
+    state.rlEta = parseFloat(e.target.value); document.getElementById('val-rl').textContent = state.rlEta.toFixed(2);
+  });
+
+  document.getElementById('btn-hybrid').addEventListener('click', () => { state.hybridOn = !state.hybridOn; updateToggleButtons(); updateHUD(); });
+  document.getElementById('btn-rl-auto').addEventListener('click', () => { state.rlAuto = !state.rlAuto; updateToggleButtons(); });
+
+  document.querySelectorAll('.shader-btn').forEach(btn => {
+    btn.addEventListener('click', () => {
+      document.querySelectorAll('.shader-btn').forEach(b => b.classList.remove('active'));
+      btn.classList.add('active');
+      state.shaderMode = parseInt(btn.dataset.shader, 10);
+    });
+  });
+
+  document.querySelectorAll('.cam-btn').forEach(btn => {
+    btn.addEventListener('click', () => {
+      document.querySelectorAll('.cam-btn').forEach(b => b.classList.remove('active'));
+      btn.classList.add('active');
+      const pr = CAM_PRESETS[btn.dataset.cam];
+      cam.tYaw = pr.yaw; cam.tPitch = pr.pitch; cam.tDist = pr.dist;
+      cam.tTarget = [...pr.target];
+    });
+  });
+  document.getElementById('btn-orbit').addEventListener('click', () => { state.autoOrbit = !state.autoOrbit; updateToggleButtons(); });
+  document.getElementById('btn-reset').addEventListener('click', () => {
+    const pr = CAM_PRESETS.campus;
+    cam.tYaw = pr.yaw; cam.tPitch = pr.pitch; cam.tDist = pr.dist; cam.tTarget = [...pr.target];
+    state.autoOrbit = true; updateToggleButtons();
+  });
+
+  // =========================================================================
+  // 12. MAIN RENDER LOOP
+  // =========================================================================
+  let lastTime = performance.now();
+  function frame(now) {
+    const dt = Math.min(0.05, (now - lastTime) / 1000);
+    lastTime = now;
+
+    if (state.running) {
+      state.time += dt;
+      if (state.autoOrbit && !dragging) cam.tYaw += dt * 0.14;
+    }
+
+    cam.yaw += (cam.tYaw - cam.yaw) * 0.1;
+    cam.pitch += (cam.tPitch - cam.pitch) * 0.1;
+    cam.dist += (cam.tDist - cam.dist) * 0.1;
+    for (let i = 0; i < 3; i++) cam.target[i] += (cam.tTarget[i] - cam.target[i]) * 0.1;
+
+    const eye = [
+      cam.target[0] + cam.dist * Math.cos(cam.pitch) * Math.sin(cam.yaw),
+      cam.target[1] + cam.dist * Math.sin(cam.pitch),
+      cam.target[2] + cam.dist * Math.cos(cam.pitch) * Math.cos(cam.yaw)
+    ];
+
+    const aspect = canvas.width / Math.max(1, canvas.height);
+    const proj = mat4Perspective(Math.PI / 4, aspect, 0.2, 120.0);
+    const view = mat4LookAt(eye, cam.target, [0, 1, 0]);
+
+    gl.clearColor(0.059, 0.090, 0.165, 1.0);
+    gl.clear(gl.COLOR_BUFFER_BIT | gl.DEPTH_BUFFER_BIT);
+    gl.enable(gl.DEPTH_TEST);
+
+    drawScene(proj, view, eye);
+
+    const pCount = updateParticles(state.running ? dt : 0);
+    gl.useProgram(partProg);
+    gl.uniformMatrix4fv(P.uProj, false, proj);
+    gl.uniformMatrix4fv(P.uView, false, view);
+
+    gl.bindBuffer(gl.ARRAY_BUFFER, partVB);
+    gl.bufferData(gl.ARRAY_BUFFER, partPos.subarray(0, pCount * 3), gl.DYNAMIC_DRAW);
+    gl.enableVertexAttribArray(P.aPos);
+    gl.vertexAttribPointer(P.aPos, 3, gl.FLOAT, false, 0, 0);
+
+    gl.bindBuffer(gl.ARRAY_BUFFER, partCB);
+    gl.bufferData(gl.ARRAY_BUFFER, partCol.subarray(0, pCount * 3), gl.DYNAMIC_DRAW);
+    gl.enableVertexAttribArray(P.aCol);
+    gl.vertexAttribPointer(P.aCol, 3, gl.FLOAT, false, 0, 0);
+
+    gl.bindBuffer(gl.ARRAY_BUFFER, partSB);
+    gl.bufferData(gl.ARRAY_BUFFER, partSize.subarray(0, pCount), gl.DYNAMIC_DRAW);
+    gl.enableVertexAttribArray(P.aSize);
+    gl.vertexAttribPointer(P.aSize, 1, gl.FLOAT, false, 0, 0);
+
+    gl.enable(gl.BLEND);
+    gl.blendFunc(gl.SRC_ALPHA, gl.ONE);
+    gl.depthMask(false);
+    gl.drawArrays(gl.POINTS, 0, pCount);
+    gl.depthMask(true);
+    gl.disable(gl.BLEND);
+
+    if (state.showLabels) {
+      for (let i = 0; i < labels3D.length; i++) {
+        const it = labels3D[i];
+        const scr = projectToScreen(it.pos, proj, view);
+        const minX = document.getElementById('left-panel').classList.contains('collapsed') ? 20 : 320;
+        const maxX = document.getElementById('right-panel').classList.contains('collapsed') ? window.innerWidth - 20 : window.innerWidth - 330;
+        if (scr && scr.x > minX && scr.x < maxX && scr.y > 70 && scr.y < window.innerHeight - 60) {
+          it.el.style.display = 'block';
+          it.el.style.left = scr.x + 'px';
+          it.el.style.top = scr.y + 'px';
         } else {
-          dot.style.background = '#ef4444';
-          dot.style.boxShadow = '0 0 6px #ef4444';
+          it.el.style.display = 'none';
         }
       }
-      
-      const shieldNames = [
-        currentLang === 'es' ? 'Presión de Fluido' : 'Fluid Pressure',
-        currentLang === 'es' ? 'Contención Magnética' : 'Magnetic Containment',
-        currentLang === 'es' ? 'Filtro CRISPR-Cas9' : 'CRISPR-Cas9 Filter'
-      ];
-      const statusStr = offlineShields[index] ? 'ONLINE' : 'OFFLINE';
-      addLog("Shield [" + shieldNames[index] + "] set to " + statusStr);
     }
 
-    function toggleOfflineStorm() {
-      offlineStorm = !offlineStorm;
-      const btn = document.getElementById('btn-offline-storm');
-      const lblBattery = document.getElementById('lbl-offline-battery');
-      const barBattery = document.getElementById('bar-offline-battery');
-      const lblAtp = document.getElementById('lbl-offline-atp');
-      
-      if (offlineStorm) {
-        btn.textContent = "STORM MODE ACTIVE";
-        btn.style.background = "rgba(16,185,129,0.15)";
-        btn.style.borderColor = "#10b981";
-        btn.style.color = "#10b981";
-        offlineBattery = 62;
-        lblBattery.style.color = "#ef4444";
-        barBattery.style.backgroundColor = "#ef4444";
-        lblAtp.textContent = "99%";
-        addLog("Biochemical stimulator STORM active. Elevated cell stress.");
-      } else {
-        btn.textContent = "STORM MODE STABILIZED";
-        btn.style.background = "rgba(148,163,184,0.1)";
-        btn.style.borderColor = "#64748b";
-        btn.style.color = "#94a3b8";
-        offlineBattery = 94;
-        lblBattery.style.color = "#10b981";
-        barBattery.style.backgroundColor = "#10b981";
-        lblAtp.textContent = "78%";
-        addLog("Biochemical system stabilized. Core cells relaxed.");
-      }
-      lblBattery.textContent = offlineBattery + "%";
-      barBattery.style.width = offlineBattery + "%";
+    drawOscilloscope();
+    updateHUD();
+
+    requestAnimationFrame(frame);
+  }
+
+
+  // =========================================================================
+  // 13. GUIDED TOUR & PROJECT ARCHITECTURE GUIDE (SELF-EXPLANATORY UX)
+  // =========================================================================
+  const TOUR_DATA = {
+    es: [
+      { cam: 'campus', step: 'PASO 1 / 6', title: '1. ¿Qué es EMOTION MINING BIOX?', body: 'La biotecnología tradicional trata a los organismos como máquinas pasivas. EMOTION MINING BIOX introduce el paradigma bioemocional: un sistema donde la emoción humana se traduce en frecuencias acústicas que optimizan cultivos vivos en tiempo real.', inp: 'Voz, gesto y fisiología humana', proc: 'Arquitectura de 3 capas (Biológica, Computacional, Cibernética)', out: '+30% a +40% eficiencia bioquímica' },
+      { cam: 'human', step: 'PASO 2 / 6', title: '2. Capa Humana / Afectiva (Adquisición)', body: 'Micrófonos de alta fidelidad y sensores capturan tono, prosodia (MFCC), microgestos y variables fisiológicas en ventanas de 3–5 s, respetando privacidad y consentimiento informado.', inp: 'Señal acústica y biométrica', proc: 'Normalización y extracción de vector PAD (P, A, D)', out: 'Vector emocional continuo' },
+      { cam: 'core', step: 'PASO 3 / 6', title: '3. EL NÚCLEO TRINARIO (IA Afectiva & RL)', body: 'Modelos CNN, LSTM/GRU y Transformers (>90% precisión en RAVDESS/EmoDB) traducen el vector PAD mediante GNNs y Aprendizaje por Refuerzo (PPO) en frecuencias de 300–3000 Hz.', inp: 'Vector PAD + estado del cultivo', proc: 'M(E)=αP+βA+γD y política RL Q(S,A)', out: 'Estímulo acústico óptimo (Hz)' },
+      { cam: 'bio', step: 'PASO 4 / 6', title: '4. Capa Biológica / Sintética (Transducción)', body: 'Transductores piezoeléctricos sumergidos emiten ondas al cultivo (E. coli, B. subtilis o P. putida). Receptores auditivos sintéticos (TRPA1, Piezo1 vía CRISPR-Cas9) activan cascadas Ca²⁺/cAMP/IP₃ y rutas metabólicas.', inp: 'Onda piezoeléctrica (300–3000 Hz)', proc: 'Apertura mecanosensible y riboswitches', out: 'Antioxidantes, pigmentos o enzimas' },
+      { cam: 'labs', step: 'PASO 5 / 6', title: '5. Validación Experimental e Infraestructura', body: 'En laboratorios BSL-1/BSL-2 se valida la expresión génica por RT-qPCR (≥2× frente a control) y concentración por UV-Vis/HPLC, con calibración cada 50 h y limpieza cada 72 h.', inp: 'Muestras de cultivo y sensores', proc: 'RT-qPCR, UV-Vis, HPLC y secuenciación', out: 'Estabilidad genética >95% (10 ciclos)' },
+      { cam: 'campus', step: 'PASO 6 / 6', title: '6. Impacto, TRLs y Gobernanza Ética', body: 'Con TRL 4–6 actual (proyección TRL 7–8 en 24–36 meses) y costo piloto de $3,800–$7,500, opera bajo bioética afectiva, XAI auditable y empatía funcional.', inp: '4 verticales estratégicas', proc: 'Auditoría semántica y trazabilidad', out: 'ROI 12–18 meses (Farma)' }
+    ],
+    en: [
+      { cam: 'campus', step: 'STEP 1 / 6', title: '1. What is EMOTION MINING BIOX?', body: 'Traditional biotechnology treats living systems as passive reactors. EMOTION MINING BIOX introduces the bioemotional paradigm: human emotion is translated into acoustic frequencies that optimize living cultures in real time.', inp: 'Human voice, gesture & physiology', proc: '3-layer architecture (Biological, Computational, Cybernetic)', out: '+30% to +40% biochemical yield' },
+      { cam: 'human', step: 'STEP 2 / 6', title: '2. Human / Affective Layer (Acquisition)', body: 'High-fidelity microphones and sensors capture pitch, prosody (MFCC), micro-gestures, and physiological signals in 3–5 s windows under strict privacy and informed consent.', inp: 'Acoustic & biometric signals', proc: 'Normalization & PAD vector (P, A, D)', out: 'Continuous emotional vector' },
+      { cam: 'core', step: 'STEP 3 / 6', title: '3. THE TRINARY CORE (Affective AI & RL)', body: 'CNN, LSTM/GRU, and Transformer models (>90% accuracy on RAVDESS/EmoDB) translate the PAD vector via GNNs and Reinforcement Learning (PPO) into 300–3000 Hz stimuli.', inp: 'PAD vector + culture state', proc: 'M(E)=αP+βA+γD & RL policy Q(S,A)', out: 'Optimal acoustic stimulus (Hz)' },
+      { cam: 'bio', step: 'STEP 4 / 6', title: '4. Biological / Synthetic Layer (Transduction)', body: 'Submerged piezoelectric transducers emit waves into engineered E. coli, B. subtilis, or P. putida. Synthetic auditory receptors (TRPA1, Piezo1 via CRISPR-Cas9) trigger Ca²⁺/cAMP/IP₃ cascades.', inp: 'Piezoelectric wave (300–3000 Hz)', proc: 'Mechanosensitive gating & riboswitches', out: 'Antioxidants, pigments, or enzymes' },
+      { cam: 'labs', step: 'STEP 5 / 6', title: '5. Experimental Validation & Infrastructure', body: 'BSL-1/BSL-2 laboratories validate gene expression via RT-qPCR (≥2× vs. control) and yield via UV-Vis/HPLC, with 50h transducer calibration and 72h cleaning cycles.', inp: 'Culture samples & sensors', proc: 'RT-qPCR, UV-Vis, HPLC & sequencing', out: '>95% genetic stability (10 cycles)' },
+      { cam: 'campus', step: 'STEP 6 / 6', title: '6. Impact, TRLs & Ethical Governance', body: 'Currently at TRL 4–6 (targeting TRL 7–8 in 24–36 months) with $3,800–$7,500 pilot unit cost, operating under affective bioethics, auditable XAI, and functional empathy.', inp: '4 strategic verticals', proc: 'Semantic audit & traceability', out: '12–18 mo ROI (Pharma)' }
+    ],
+    zh: [
+      { cam: 'campus', step: '第 1 / 6 步', title: '1. 什么是 EMOTION MINING BIOX？', body: '传统生物技术将生物体视为被动反应器。EMOTION MINING BIOX 提出生物情感范式：将人类情感转化为声学频率，实时优化活体微生物代谢生产。', inp: '人类语音、微表情与生理信号', proc: '三层架构（生物层、计算层、控制论层）', out: '生化效率提升 +30% 至 +40%' },
+      { cam: 'human', step: '第 2 / 6 步', title: '2. 人类 / 情感交互层（多模态采集）', body: '高保真麦克风与传感器在 3–5 秒窗口内采集音调、韵律 (MFCC)、微表情与生理信号，严格遵循隐私保护与知情同意协议。', inp: '声学与生物特征信号', proc: '归一化与 PAD 三维情感向量提取', out: '连续情感状态向量' },
+      { cam: 'core', step: '第 3 / 6 步', title: '3. 三元智能核心（情感 AI 与强化学习）', body: 'CNN、LSTM/GRU 与 Transformer 模型（在 RAVDESS/EmoDB 上精度 >90%）结合图神经网络与 PPO 强化学习，将 PAD 向量映射为 300–3000 Hz 声波刺激。', inp: 'PAD 向量 + 培养状态', proc: 'M(E)=αP+βA+γD 与 Q(S,A) 策略', out: '最优声学刺激频率 (Hz)' },
+      { cam: 'bio', step: '第 4 / 6 步', title: '4. 合成生物反应层（声学转导）', body: '浸没式压电换能器向工程菌（大肠杆菌、枯草芽孢杆菌或恶臭假单胞菌）发射声波。CRISPR-Cas9 植入的 TRPA1/Piezo1 受体激活 Ca²⁺/cAMP/IP₃ 级联反应。', inp: '压电声波 (300–3000 Hz)', proc: '机械敏感离子通道与核糖开关', out: '抗氧化剂、活性色素或再生酶' },
+      { cam: 'labs', step: '第 5 / 6 步', title: '5. 实验验证与园区基础设施', body: 'BSL-1/BSL-2 实验室通过 RT-qPCR（较对照组 ≥2×）和 UV-Vis/HPLC 验证代谢产物，每 50 小时校准换能器、每 72 小时清洁维护。', inp: '培养样本与传感器数据', proc: 'RT-qPCR、UV-Vis、HPLC 与基因测序', out: '10 周期基因稳定性 >95%' },
+      { cam: 'campus', step: '第 6 / 6 步', title: '6. 产业影响、TRL 成熟度与伦理治理', body: '当前处于 TRL 4–6（24–36 个月内目标 TRL 7–8），单台原型成本 $3,800–$7,500，在情感生物伦理、可解释 AI 审计与功能共情框架下运行。', inp: '四大战略应用领域', proc: '语义审计与全链路可追溯', out: '制药领域 ROI 12–18 个月' }
+    ]
+  };
+
+  const GUIDE_DATA = {
+    es: {
+      overview: [
+        { h: 'Problema que Resuelve', p: 'Supera el paradigma funcionalista clásico donde los biorreactores operan aislados de la dimensión emocional humana, convirtiendo la emoción en variable operativa medible.' },
+        { h: 'Las 3 Capas del Sistema', ul: ['Capa Biológica: Bacterias con receptores auditivos sintéticos (300–3000 Hz).', 'Capa Computacional: IA afectiva que traduce emociones en estímulos bioquímicos.', 'Capa Cibernética: Control adaptativo RL que co-evoluciona con el operador.'] },
+        { h: 'Beneficios e Innovación', p: 'Incremento >30% (hasta 40% en farma) en rendimiento metabólico, diseño modular de 250–1000 mL en vidrio borosilicatado e insonorización pasiva.' }
+      ],
+      science: [
+        { h: 'Ingeniería Genética (Sec. 3.1–3.3)', ul: ['Cepas: E. coli, B. subtilis, P. putida (no patógenas).', 'Receptores: TRPA1 y Piezo1 vía CRISPR-Cas9.', 'Segundos mensajeros: Ca²⁺, cAMP, IP₃ y riboswitches.', 'Exportación: Porinas y vesículas extracelulares.'] },
+        { h: 'Modelos de IA y PAD (Sec. 4.2–4.3)', ul: ['CNNs, LSTM/GRU, Transformers (BERT/Wav2Vec) y GNNs.', 'Espacio continuo PAD + Taxonomía de Plutchik.', 'Ecuación: M = f(E) = αP + βA + γD.', 'Entrenamiento: RAVDESS, EmoDB, IEMOCAP (>90%).'] },
+        { h: 'Aprendizaje por Refuerzo (Sec. 5.3)', p: 'Algoritmo PPO / Q-Learning: Q(S,A) ← Q(S,A) + η[R + γ max Q(S′,A′) − Q(S,A)]. Desarrolla memoria afectiva del operador con límites anti-sobrecarga.' }
+      ],
+      validation: [
+        { h: 'Protocolos 1 y 2 (Sec. 3.4 & 10.3)', ul: ['In vitro: RT-qPCR (≥2× expresión génica a 1200 Hz), UV-Vis, HPLC, cromatografía de gases.', 'In vivo: Operadores humanos en labs y clínicas.', 'Indicadores: >30% eficiencia y >95% estabilidad en 10 ciclos.'] },
+        { h: 'Madurez Tecnológica (TRLs)', ul: ['Biorreactor acústico modular: TRL 6', 'IA afectiva (>90%): TRL 5', 'Receptores auditivos sintéticos: TRL 4', 'Retroalimentación RL: TRL 3 • Piloto In Vivo: TRL 2'] },
+        { h: 'Costos, ROI y Negocio (Sec. 7.2)', ul: ['Costo unidad piloto: $3,800–$7,500 USD.', 'ROI Farma: 12–18 meses • Edu/Arte: 24–36 meses.', 'Modelos: Licenciamiento, Venta modular, SaaS (System-as-a-Sentiment), Consultoría.'] }
+      ],
+      ethics: [
+        { h: 'Bioética y Privacidad (Sec. 8.1–8.2)', ul: ['No instrumentalización emocional y responsabilidad simbiótica.', 'Consentimiento informado dinámico, revocable y pausable.', 'Anonimización, cifrado, IA explicable (XAI) y auditoría de sesgos.'] },
+        { h: 'Riesgos y Mitigación (Sec. 7.3)', ul: ['Técnicos: Deriva e interferencias → Calibración 50 h, aislamiento acústico.', 'Biológicos: Mutaciones → Secuenciación periódica y CRISPR base editing.', 'Sociales: Antropomorfización → Empatía funcional.'] },
+        { h: 'Proyección Futura (Sec. 9.2–9.3)', p: 'Escalamiento en redes distribuidas, microbiorreactores portátiles, wearables emocionales, computación cuántica, neurointerfaces y trazabilidad blockchain.' }
+      ]
+    },
+    en: {
+      overview: [
+        { h: 'Problem Solved', p: 'Overcomes the classical functionalist paradigm where bioreactors operate isolated from human emotion, turning affect into a measurable operational control variable.' },
+        { h: '3-Layer Architecture', ul: ['Biological Layer: Engineered bacteria with synthetic auditory receptors (300–3000 Hz).', 'Computational Layer: Affective AI translating emotions into biochemical stimuli.', 'Cybernetic Layer: Adaptive RL control co-evolving with the operator.'] },
+        { h: 'Benefits & Innovation', p: '>30% (up to 40% in pharma) metabolic yield gain, modular 250–1000 mL borosilicate chamber with passive acoustic insulation.' }
+      ],
+      science: [
+        { h: 'Genetic Engineering (Sec. 3.1–3.3)', ul: ['Strains: E. coli, B. subtilis, P. putida (non-pathogenic).', 'Receptors: TRPA1 & Piezo1 via CRISPR-Cas9.', 'Second messengers: Ca²⁺, cAMP, IP₃ & riboswitches.', 'Export: Porins & extracellular vesicles.'] },
+        { h: 'AI Models & PAD (Sec. 4.2–4.3)', ul: ['CNNs, LSTM/GRU, Transformers (BERT/Wav2Vec) & GNNs.', 'Continuous PAD space + Plutchik taxonomy.', 'Equation: M = f(E) = αP + βA + γD.', 'Datasets: RAVDESS, EmoDB, IEMOCAP (>90%).'] },
+        { h: 'Reinforcement Learning (Sec. 5.3)', p: 'PPO / Q-Learning: Q(S,A) ← Q(S,A) + η[R + γ max Q(S′,A′) − Q(S,A)]. Builds operator affective memory with anti-overload limits.' }
+      ],
+      validation: [
+        { h: 'Protocols 1 & 2 (Sec. 3.4 & 10.3)', ul: ['In vitro: RT-qPCR (≥2× gene expression at 1200 Hz), UV-Vis, HPLC, gas chromatography.', 'In vivo: Human operators in labs & clinics.', 'KPIs: >30% efficiency & >95% genetic stability over 10 cycles.'] },
+        { h: 'Technology Readiness (TRLs)', ul: ['Modular acoustic bioreactor: TRL 6', 'Affective AI (>90%): TRL 5', 'Synthetic auditory receptors: TRL 4', 'RL feedback: TRL 3 • In Vivo Pilot: TRL 2'] },
+        { h: 'Costs, ROI & Business (Sec. 7.2)', ul: ['Pilot unit cost: $3,800–$7,500 USD.', 'Pharma ROI: 12–18 mo • Edu/Art: 24–36 mo.', 'Models: Licensing, Modular units, SaaS (System-as-a-Sentiment), Consulting.'] }
+      ],
+      ethics: [
+        { h: 'Bioethics & Privacy (Sec. 8.1–8.2)', ul: ['Non-instrumentalization of emotion & symbiotic responsibility.', 'Dynamic, revocable, pausable informed consent.', 'Anonymization, encryption, explainable AI (XAI) & bias auditing.'] },
+        { h: 'Risks & Mitigation (Sec. 7.3)', ul: ['Technical: Drift & noise → 50h calibration, acoustic insulation.', 'Biological: Mutations → Periodic sequencing & CRISPR base editing.', 'Social: Anthropomorphization → Functional empathy model.'] },
+        { h: 'Future Horizon (Sec. 9.2–9.3)', p: 'Distributed bioreactor networks, portable microbioreactors, emotional wearables, quantum metabolic simulation, neurointerfaces & blockchain traceability.' }
+      ]
+    },
+    zh: {
+      overview: [
+        { h: '解决的核心问题', p: '突破传统生物反应器与人类情感隔离的功能主义范式，将人类情感转化为可量化、可闭环调控的生化操作变量。' },
+        { h: '三层系统架构', ul: ['生物层：搭载合成听觉受体 (300–3000 Hz) 的工程菌。', '计算层：将情感翻译为生化刺激的情感 AI。', '控制论层：与操作员协同演化的强化学习自适应控制。'] },
+        { h: '核心优势与创新', p: '代谢效率提升 >30%（制药高达 40%），250–1000 mL 模块化硼硅玻璃腔体配被动隔音设计。' }
+      ],
+      science: [
+        { h: '合成生物学 (第 3.1–3.3 节)', ul: ['菌株：大肠杆菌、枯草芽孢杆菌、恶臭假单胞菌（非致病）。', '受体：通过 CRISPR-Cas9 植入 TRPA1 与 Piezo1。', '第二信使：Ca²⁺、cAMP、IP₃ 与核糖开关。', '产物导出：孔蛋白与细胞外囊泡。'] },
+        { h: 'AI 模型与 PAD (第 4.2–4.3 节)', ul: ['CNN、LSTM/GRU、Transformer 与图神经网络 GNN。', 'PAD 连续空间 + Plutchik 情感分类。', '公式：M = f(E) = αP + βA + γD。', '训练库：RAVDESS、EmoDB、IEMOCAP (>90%)。'] },
+        { h: '强化学习闭环 (第 5.3 节)', p: 'PPO / Q-Learning 更新：Q(S,A) ← Q(S,A) + η[R + γ max Q(S′,A′) − Q(S,A)]，构建操作员情感记忆并防止生物过载。' }
+      ],
+      validation: [
+        { h: '实验方案 1 与 2 (第 3.4 & 10.3 节)', ul: ['体外：1200 Hz 下 RT-qPCR 基因表达 ≥2×，UV-Vis、HPLC 与气相色谱检测。', '体内：实验室与临床环境实时语音交互。', '成功指标：效率 >30%，10 周期基因稳定性 >95%。'] },
+        { h: '技术成熟度 (TRL)', ul: ['模块化声学反应器：TRL 6', '情感 AI (>90%)：TRL 5', '合成听觉受体：TRL 4', 'RL 反馈：TRL 3 • 体内试点：TRL 2'] },
+        { h: '成本与商业模式 (第 7.2 节)', ul: ['单台原型成本：$3,800–$7,500 美元。', '制药 ROI：12–18 个月 • 教育/艺术：24–36 个月。', '模式：技术许可、模块化销售、SaaS (System-as-a-Sentiment)、生物情感咨询。'] }
+      ],
+      ethics: [
+        { h: '生物伦理与隐私 (第 8.1–8.2 节)', ul: ['禁止情感工具化，坚持共生责任。', '动态、可撤销、可随时暂停的知情同意。', '数据匿名化加密、可解释 AI (XAI) 与偏见审计。'] },
+        { h: '风险与缓解 (第 7.3 节)', ul: ['技术风险：每 50 小时校准，被动隔音屏蔽干扰。', '生物风险：定期基因组测序与 CRISPR 碱基编辑纠偏。', '社会风险：避免拟人化，采用功能共情交互模型。'] },
+        { h: '未来演进 (第 9.2–9.3 节)', p: '分布式反应器网络、便携式微反应器、情感可穿戴设备、量子代谢模拟、脑机神经接口与区块链伦理追溯。' }
+      ]
     }
+  };
 
-    // Interactive nodes projection database (offline clone of NODE_DIAGNOSTICS)
-    const nodeDataMap = {
-      '1': {
-        es: { name: "Operador de Frecuencia Humana", type: "Entrada Proximal No Lineal", desc: "Establece el vector fundamental de prosodia y análisis de frecuencias vocales humanas directas. Extrae valores PLEASURE, AROUSAL y DOMINANCE.", m1: "Pleasure (PAD)", m2: "Arousal (PAD)", m3: "Dominance (PAD)" },
-        en: { name: "Human Frequency Operator", type: "Nonlinear Proximal Input", desc: "Analyzes and establishes the foundational vocal prosody vector. Extract and map emotional pleasure, arousal, and dominance coefficients.", m1: "Pleasure", m2: "Arousal", m3: "Dominance" },
-        zh: { name: "人类操作员与情感解析", type: "非线性主音源输入", desc: "建立人类声纹分析的核心矢量。通过情感神经网络引擎解析Pleasure、Arousal和Dominance微度矢量。", m1: "Pleasure值", m2: "Arousal值", m3: "Dominance值" }
-      },
-      '2': {
-        es: { name: "Algoritmo de Traducción IA", type: "Red Recurrente Q-Learning", desc: "Alinea de forma computacional el estado afectivo derivado con las consignas químicas apropiadas. Utiliza recompensas heurísticas.", m1: "Llegada RL", m2: "Precisión", m3: "Pérdida Adaptativa" },
-        en: { name: "Affective AI Decoder Engine", type: "Q-learning Reinforcement Core", desc: "Bridges computational emotion metrics with biosynthetic operational parameters. Leverages double Q-learning algorithms.", m1: "RL Convergence", m2: "Decision Acc", m3: "Adaptive Loss" },
-        zh: { name: "情感AI特征与Q学习解析器", type: "双循环增强型Q学习网络", desc: "高精准计算人类情感与细菌胞外物质转化的化学当量。利用强化Q学习网络自适应逼近最优细胞能效产量。", m1: "强化Q函数", m2: "模型精确比", m3: "损失变异度" }
-      },
-      '3': {
-        es: { name: "Transductor Piezoeléctrico", type: "Actuador de Oscilación Física", desc: "Transforma las señales de control de micro-vibración en remolinos fluidodinámicos reales. Ajusta la agitación de la columna.", m1: "Resonancia", m2: "Viscosidad", m3: "Amplitud" },
-        en: { name: "Piezo-acoustic Transducer Core", type: "Mechanical Vibrating Actuator", desc: "Transforms low-voltage audio commands into physical microfluidic pressure waves. Modulates fluid shear stress.", m1: "Resonance", m2: "Viscosity", m3: "Shear Amp" },
-        zh: { name: "低压高频压电式共鸣换能器", type: "高频流体剪切力物理促动器", desc: "转化微幅声电信号并注入实际流体流。精密调节细胞悬液剪切波动，在分子壁上触发听觉蛋白受试。", m1: "谐振波峰", m2: "剪切粘度", m3: "微米应力幅度" }
-      },
-      '4': {
-        es: { name: "Bioreceptores Sintéticos TRPA1", type: "Canales Iónicos de Membrana", desc: "Receptores sensibles al tacto y vibración insertados en la doble capa lipídica. Abren poros moleculares permitiendo calcio.", m1: "Permeabilidad", m2: "Umbral Gating", m3: "Volumen Calcio" },
-        en: { name: "TRPA1 Mechanoreceptive Portals", type: "Transmembrane Ion Shunt", desc: "Touch-sensitive transport membrane proteins engineered into cell surfaces. Modulates ion permeability based on physical wave shear.", m1: "Permeability", m2: "Gating Threshold", m3: "Ca²+ Flux Vol" },
-        zh: { name: "人工听觉TRPA1膜受体受压通道", type: "细胞膜剪切敏感型离子门通道", desc: "设计在工程菌脂质双分子层、对物理压力极度敏感 of 转接蛋白通道。当谐振微流产生时，通道开启Ca²⁺流。", m1: "通透因子", m2: "开启阀值压力", m3: "钙流传量速率" }
-      },
-      '5': {
-        es: { name: "Cascada Cinética Intracelular", type: "Cascada Promotora Genómica", desc: "Conduce la señal de transducción hacia los bloques promotores del ADN. Induce la síntesis activa de ribosomas.", m1: "Alineación CRISPR", m2: "Protocolo", m3: "Flujo RNA" },
-        en: { name: "Kinetic Cascade Pathways", type: "Downstream Genomic Promotor", desc: "Translates intracellular signaling into targeted RNA transcription vectors, prompting active synthesis of enzymes.", m1: "CRISPR Stability", m2: "Active Paradigm", m3: "RNA Poly Flux" },
-        zh: { name: "靶向DNA核糖体酶转录合成环", type: "次级生化酶转录调控促进器", desc: "连接受体蛋白钙离子浓度与末端染色体RNA转录信号的目标链。靶向调控与细胞核糖体蛋白质组高负荷组装。", m1: "CRISPR稳定率", m2: "当前激发策略", m3: "转录聚流率" }
-      },
-      '6': {
-        es: { name: "Compuesto Bioactivo Patentado", type: "Salida Purificada", desc: "Efluente condensado listo para cosecha. Dependiendo del modo, purifica antioxidantes o de limpieza.", m1: "Eficiencia", m2: "Fórmula", m3: "Pureza" },
-        en: { name: "Patented Bioactive Synthesis", type: "Final Purified Output", desc: "Purified extracellular yield harvested from the fluid column. Output formulation morphs dynamically based on operating modes.", m1: "ATP Harvest Yield", m2: "Formula Spec", m3: "Purity Value" },
-        zh: { name: "高纯度最终目标活性产物", type: "多级分子筛泵出产物", desc: "过滤和离心纯化完成的目标复合底物。可根据运行范式精细产出各级生化酶制剂。", m1: "最终产出效能", m2: "复合代化学名", m3: "净过滤产出纯度" }
-      }
-    };
+  function renderTourStep() {
+    const arr = TOUR_DATA[state.lang];
+    const item = arr[state.tourStep];
+    document.getElementById('tour-step-badge').textContent = item.step;
+    document.getElementById('tour-title').textContent = item.title;
+    document.getElementById('tour-body').textContent = item.body;
+    document.getElementById('tour-in').textContent = item.inp;
+    document.getElementById('tour-proc').textContent = item.proc;
+    document.getElementById('tour-out').textContent = item.out;
 
-    function selectNodeOffline(id) {
-      selectedNodeId = id;
-      
-      // Highlight active card
-      const items = document.querySelectorAll('.node-item');
-      items.forEach(el => {
-        el.style.borderColor = '';
-        el.style.background = '';
-      });
-      const activeCard = document.getElementById('node-box-' + id);
-      if (activeCard) {
-        activeCard.style.borderColor = '#00f0ff';
-        activeCard.style.background = 'rgba(0, 240, 255, 0.08)';
-      }
-
-      // Populate floating telemetry card
-      let hud = document.getElementById('node-overlay-hud');
-      if (!hud) {
-        hud = document.createElement('div');
-        hud.id = "node-overlay-hud";
-        hud.style.position = "absolute";
-        hud.style.bottom = "20px";
-        hud.style.left = "20px";
-        hud.style.background = "rgba(6, 9, 19, 0.95)";
-        hud.style.border = "1px solid #00f0ff";
-        hud.style.borderRadius = "6px";
-        hud.style.padding = "14px";
-        hud.style.width = "280px";
-        hud.style.zIndex = "100";
-        hud.style.fontFamily = "monospace";
-        hud.style.boxShadow = "0 0 20px rgba(0, 240, 255, 0.25)";
-        document.getElementById('canvas-container').appendChild(hud);
-      }
-
-      hud.style.display = 'block';
-      const nodeInfo = nodeDataMap[id][currentLang];
-      
-      let val1 = "0.00";
-      let val2 = "0.00";
-      let val3 = "0.00";
-      if (id === '1') {
-        val1 = simParams.pleasure;
-        val2 = simParams.arousal;
-        val3 = simParams.dominance;
-      } else if (id === '2') {
-        val1 = "Q(s,a) = +1.84"; val2 = "94.85%"; val3 = "0.002";
-      } else if (id === '3') {
-        val1 = simParams.frequency + " Hz"; val2 = simParams.viscosity + "%"; val3 = "2.4 µm";
-      } else if (id === '4') {
-        val1 = simParams.membrane + "%"; val2 = "48 mN/m"; val3 = "820 pmol/s";
-      } else if (id === '5') {
-        val1 = offlineStorm ? "41%" : "96%"; val2 = "MOD_" + simParams.mode.toUpperCase(); val3 = "115 bp/s";
-      } else if (id === '6') {
-        val1 = offlineStorm ? "99%" : "78%"; 
-        val2 = simParams.mode === 'pharma' ? 'G-SH' : simParams.mode === 'remediation' ? 'Enz.Digest' : simParams.mode === 'agri' ? 'Auxin-A34' : 'Chromo-RGB'; 
-        val3 = "99.88%";
-      }
-
-      hud.innerHTML = `
-        <div style="display:flex; justify-content:space-between; align-items:center; border-bottom:1px solid #14213d; padding-bottom:8px; margin-bottom:8px;">
-          <span style="color:#00f0ff; font-weight:bold; font-size:10px;">NODE TELEMETRY [0${id}]</span>
-          <span onclick="window.closeNodeOfflineHTML()" style="cursor:pointer; color:#64748b; font-weight:bold; font-size:12px; padding: 2px 6px;">✕</span>
-        </div>
-        <div style="font-size:11px; color:#fff; font-weight:bold; margin-bottom:4px; font-family: 'Inter', sans-serif;">${nodeInfo.name}</div>
-        <div style="font-size:8px; color:#a5b4fc; background:rgba(129,140,248,0.1); border:1px solid rgba(129,140,248,0.2); padding:1px 4px; display:inline-block; border-radius:2px; margin-bottom:6px;">${nodeInfo.type}</div>
-        <p style="font-size:9.5px; color:#94a3b8; line-height:1.4; margin-bottom:8px;">${nodeInfo.desc}</p>
-        <div style="display:flex; flex-direction:column; gap:4px; border-top:1px dashed #14213d; padding-top:6px;">
-          <div style="display:flex; justify-content:space-between; font-size:9.5px;">
-            <span style="color:#475569;">${nodeInfo.m1}:</span>
-            <span style="color:#00f0ff; font-weight:bold;">${val1}</span>
-          </div>
-          <div style="display:flex; justify-content:space-between; font-size:9.5px;">
-            <span style="color:#475569;">${nodeInfo.m2}:</span>
-            <span style="color:#818cf8; font-weight:bold;">${val2}</span>
-          </div>
-          <div style="display:flex; justify-content:space-between; font-size:9.5px;">
-            <span style="color:#475569;">${nodeInfo.m3}:</span>
-            <span style="color:#ef4444; font-weight:bold;">${val3}</span>
-          </div>
-        </div>
-      `;
-      addLog("Node telemetry focus: [" + nodeInfo.name + "]");
+    const pr = CAM_PRESETS[item.cam];
+    if (pr) {
+      cam.tYaw = pr.yaw; cam.tPitch = pr.pitch; cam.tDist = pr.dist; cam.tTarget = [...pr.target];
+      document.querySelectorAll('.cam-btn').forEach(b => b.classList.toggle('active', b.dataset.cam === item.cam));
     }
+  }
 
-    window.closeNodeOfflineHTML = function() {
-      const hud = document.getElementById('node-overlay-hud');
-      if (hud) hud.style.display = 'none';
-      selectedNodeId = null;
-      const items = document.querySelectorAll('.node-item');
-      items.forEach(el => {
-        el.style.borderColor = '';
-        el.style.background = '';
-      });
-    };
+  function renderGuideContent() {
+    const cards = GUIDE_DATA[state.lang][state.guideTab];
+    const container = document.getElementById('guide-content');
+    container.innerHTML = cards.map(c => {
+      const body = c.p ? `<p>${c.p}</p>` : `<ul>${c.ul.map(li => `<li>${li}</li>`).join('')}</ul>`;
+      return `<div class="info-card"><h4>${c.h}</h4>${body}</div>`;
+    }).join('');
+  }
 
-    // -------------------------------------------------------------
-    // standalone 3D engine rendered in standard Canvas (100% offline)
-    // -------------------------------------------------------------
-    const canvas = document.getElementById('gl-canvas');
-    const ctx = canvas.getContext('2d');
-
-    let rotX = -0.4;
-    let rotY = 0.6;
-    let zoom = 200;
-    let isDragging = false;
-    let lastMousePos = { x: 0, y: 0 };
-    let time = 0;
-
-    // Bacteria population
-    const bacteria = [];
-    function initBacteria() {
-      bacteria.length = 0;
-      for (let i = 0; i < 100; i++) {
-        bacteria.push({
-          x: (Math.random() - 0.5) * 160,
-          y: (Math.random() - 0.5) * 50,
-          z: (Math.random() - 0.5) * 50,
-          vx: (Math.random() - 0.5) * 1.5,
-          vy: (Math.random() - 0.5) * 1.5,
-          vz: (Math.random() - 0.5) * 1.5,
-          tailPhase: Math.random() * Math.PI * 2,
-          radius: 3 + Math.random() * 3
-        });
-      }
-    }
-
-    // Drag handlers
-    canvas.addEventListener('mousedown', (e) => {
-      isDragging = true;
-      lastMousePos = { x: e.clientX, y: e.clientY };
+  // Strain selector
+  document.querySelectorAll('.strain-btn').forEach(btn => {
+    btn.addEventListener('click', () => {
+      document.querySelectorAll('.strain-btn').forEach(b => b.classList.remove('active'));
+      btn.classList.add('active');
+      state.strain = btn.dataset.strain;
+      updateHUD();
     });
+  });
 
-    window.addEventListener('mousemove', (e) => {
-      if (!isDragging) return;
-      const dx = e.clientX - lastMousePos.x;
-      const dy = e.clientY - lastMousePos.y;
-      rotY += dx * 0.007;
-      rotX += dy * 0.007;
-      lastMousePos = { x: e.clientX, y: e.clientY };
+  // Consent & Control Mode
+  document.getElementById('btn-consent').addEventListener('click', () => {
+    state.consent = !state.consent;
+    const b = document.getElementById('btn-consent');
+    const d = I18N[state.lang];
+    b.textContent = state.consent ? d.consentOn : d.consentOff;
+    b.classList.toggle('active', state.consent);
+    document.getElementById('consent-banner').classList.toggle('visible', !state.consent);
+    updateHUD();
+  });
+
+  document.getElementById('btn-control-cmp').addEventListener('click', () => {
+    state.controlMode = !state.controlMode;
+    const b = document.getElementById('btn-control-cmp');
+    const d = I18N[state.lang];
+    b.textContent = state.controlMode ? d.ctrlCmpOn : d.ctrlCmpOff;
+    b.classList.toggle('active', state.controlMode);
+    updateHUD();
+  });
+
+  // Guided Tour controls
+  document.getElementById('btn-tour').addEventListener('click', () => {
+    state.tourActive = !state.tourActive;
+    state.tourStep = 0;
+    document.getElementById('tour-card').classList.toggle('visible', state.tourActive);
+    if (state.tourActive) { state.autoOrbit = false; updateToggleButtons(); renderTourStep(); }
+  });
+  document.getElementById('tour-close').addEventListener('click', () => {
+    state.tourActive = false;
+    document.getElementById('tour-card').classList.remove('visible');
+  });
+  document.getElementById('tour-prev').addEventListener('click', () => {
+    state.tourStep = (state.tourStep + 5) % 6; renderTourStep();
+  });
+  document.getElementById('tour-next').addEventListener('click', () => {
+    state.tourStep = (state.tourStep + 1) % 6; renderTourStep();
+  });
+
+  // Project Guide Modal controls
+  document.getElementById('btn-guide').addEventListener('click', () => {
+    document.getElementById('guide-modal').classList.add('visible');
+    renderGuideContent();
+  });
+  document.getElementById('guide-close').addEventListener('click', () => {
+    document.getElementById('guide-modal').classList.remove('visible');
+  });
+  document.querySelectorAll('.gtab-btn').forEach(btn => {
+    btn.addEventListener('click', () => {
+      document.querySelectorAll('.gtab-btn').forEach(b => b.classList.remove('active'));
+      btn.classList.add('active');
+      state.guideTab = btn.dataset.gtab;
+      renderGuideContent();
     });
+  });
 
-    window.addEventListener('mouseup', () => {
-      isDragging = false;
-    });
+  // Hook language switch into tour & modal
+  const origApplyLang = applyLanguage;
+  applyLanguage = function(lang) {
+    origApplyLang(lang);
+    const d = I18N[lang];
+    document.getElementById('btn-consent').textContent = state.consent ? d.consentOn : d.consentOff;
+    document.getElementById('btn-control-cmp').textContent = state.controlMode ? d.ctrlCmpOn : d.ctrlCmpOff;
+    if (state.tourActive) renderTourStep();
+    if (document.getElementById('guide-modal').classList.contains('visible')) renderGuideContent();
+  };
 
-    canvas.addEventListener('wheel', (e) => {
-      zoom = Math.max(50, Math.min(600, zoom - e.deltaY * 0.4));
-    });
 
-    // AR matrix generators
-    function drawARSimulator(w, h) {
-      // Offline fallback: draw procedural tabletop grid with radial glow to simulate desk surface
-      const gradient = ctx.createRadialGradient(w/2, h/2, 50, w/2, h/2, Math.max(w, h));
-      gradient.addColorStop(0, '#0c1524');
-      gradient.addColorStop(0.5, '#050a12');
-      gradient.addColorStop(1, '#020306');
-      ctx.fillStyle = gradient;
-      ctx.fillRect(0, 0, w, h);
-
-      // Desktop grid projection
-      ctx.strokeStyle = 'rgba(0, 255, 128, 0.1)';
-      ctx.lineWidth = 1;
-      for (let index = 0; index < w; index += 40) {
-        ctx.beginPath();
-        ctx.moveTo(index, 0);
-        ctx.lineTo(index, h);
-        ctx.stroke();
-
-        ctx.beginPath();
-        ctx.moveTo(0, index);
-        ctx.lineTo(w, index);
-        ctx.stroke();
-      }
+  // =========================================================================
+  // 14. CENTRAL AMERICA ARTICULATION (7 COUNTRIES) & ADVANCED INTERACTIONS
+  // =========================================================================
+  const CA_DATA = {
+    es: {
+      ni: { name: 'NICARAGUA', mode: 'agri', summary: 'Sede de origen (Dr. Oporta Barrera): Agrobiotecnología regenerativa, biofertilizantes y formación universitaria.' },
+      sv: { name: 'SAN SALVADOR', mode: 'pharma', summary: 'Hub biofarmacéutico modular, interfaces terapéuticas de salud mental y laboratorios BSL-1/BSL-2.' },
+      gt: { name: 'GUATEMALA', mode: 'agri', summary: 'Corredor agroindustrial de bioinsumos nutricionales, trazabilidad alimentaria y monitoreo de cuencas.' },
+      cr: { name: 'COSTA RICA', mode: 'pharma', summary: 'Ecosistema biomédico, validación regulatoria, bioética afectiva y escalamiento TRL 7–8 con energía limpia.' },
+      hn: { name: 'HONDURAS', mode: 'biorem', summary: 'Biorremediación de hidrocarburos y metales pesados, agricultura resiliente y apropiación comunitaria.' },
+      pa: { name: 'PANAMÁ', mode: 'bioart', summary: 'Nodo logístico y plataforma SaaS (System-as-a-Sentiment), propiedad intelectual y red de biorreactores.' },
+      bz: { name: 'BELICE', mode: 'biorem', summary: 'Monitoreo bioemocional marino-costero, protección de arrecifes/ecosistemas y educación científica.' }
+    },
+    en: {
+      ni: { name: 'NICARAGUAS (HQ)', mode: 'agri', summary: 'Origin HQ (Dr. Oporta Barrera): Regenerative agrobiotechnology, biofertilizers & academic training.' },
+      sv: { name: 'SAN SALVADOR', mode: 'pharma', summary: 'Modular biopharma hub, mental-health biofeedback interfaces & BSL-1/BSL-2 clinical labs.' },
+      gt: { name: 'GUATEMALA', mode: 'agri', summary: 'Agro-industrial bio-inputs corridor, food-chain traceability & watershed bio-monitoring.' },
+      cr: { name: 'COSTA RICA', mode: 'pharma', summary: 'Biomedical innovation ecosystem, regulatory validation, affective bioethics & TRL 7–8 scaling.' },
+      hn: { name: 'HONDURAS', mode: 'biorem', summary: 'Hydrocarbon & heavy-metal bioremediation, drought-resilient farming & community empowerment.' },
+      pa: { name: 'PANAMA', mode: 'bioart', summary: 'Regional logistics & SaaS (System-as-a-Sentiment) hub, IP management & bioreactor networks.' },
+      bz: { name: 'BELIZE', mode: 'biorem', summary: 'Marine-coastal bioemotional monitoring, reef ecosystem protection & STEM biointerface education.' }
+    },
+    zh: {
+      ni: { name: '尼加拉瓜 (总部)', mode: 'agri', summary: '项目发源地 (Dr. Oporta Barrera)：再生农业生物技术、生物肥料与跨学科高校人才培养。' },
+      sv: { name: '圣萨尔瓦多', mode: 'pharma', summary: '模块化生物制药枢纽、心理健康生物反馈接口与 BSL-1/BSL-2 临床实验室网络。' },
+      gt: { name: '危地马拉', mode: 'agri', summary: '农业生物投入品走廊、食品链情感溯源与流域环境监测。' },
+      cr: { name: '哥斯达黎加', mode: 'pharma', summary: '生物医药创新生态、法规验证、情感生物伦理及清洁能源 TRL 7–8 产业化。' },
+      hn: { name: '洪都拉斯', mode: 'biorem', summary: '烃类与重金属生物修复、抗旱生态农业与社区技术赋权。' },
+      pa: { name: '巴拿马', mode: 'bioart', summary: '区域物流与 SaaS (System-as-a-Sentiment) 平台节点、知识产权与分布式反应器网络。' },
+      bz: { name: '伯利兹', mode: 'biorem', summary: '海洋海岸生物情感监测、珊瑚礁生态保护与生物接口科普教育。' }
     }
+  };
 
-    function render3D() {
-      time += 0.015;
-      const w = canvas.width = canvas.clientWidth;
-      const h = canvas.height = canvas.clientHeight;
+  GUIDE_DATA.es.ca = [
+    { h: 'Nicaragua & San Salvador', ul: ['Nicaragua: Sede fundacional (Dr. Julio César Oporta Barrera); enfoque en biofertilizantes, agricultura regenerativa y formación.', 'San Salvador (El Salvador): Biofabricación farmacéutica modular, salud mental/neurorehabilitación y laboratorios BSL-1/2.'] },
+    { h: 'Guatemala, Costa Rica & Honduras', ul: ['Guatemala: Trazabilidad emocional alimentaria y monitoreo de cuencas.', 'Costa Rica: Validación regulatoria, bioética afectiva y escalamiento TRL 7–8.', 'Honduras: Biorremediación de metales pesados e hidrocarburos.'] },
+    { h: 'Panamá & Belice (Red SICA)', ul: ['Panamá: Nodo logístico, propiedad intelectual y plataforma SaaS (System-as-a-Sentiment).', 'Belice: Monitoreo bioemocional marino-costero y educación científica.', 'Articulación: Red distribuida centroamericana conectada por IA afectiva centralizada.'] }
+  ];
+  GUIDE_DATA.en.ca = [
+    { h: 'Nicaragua & San Salvador', ul: ['Nicaragua: Founding HQ (Dr. Julio César Oporta Barrera); regenerative biofertilizers & university training.', 'San Salvador (El Salvador): Modular biopharma manufacturing, mental health biofeedback & BSL-1/2 labs.'] },
+    { h: 'Guatemala, Costa Rica & Honduras', ul: ['Guatemala: Food-chain emotional traceability & watershed monitoring.', 'Costa Rica: Regulatory validation, affective bioethics & TRL 7–8 clean-energy scaling.', 'Honduras: Heavy-metal & hydrocarbon bioremediation.'] },
+    { h: 'Panama & Belize (SICA Network)', ul: ['Panama: Logistics hub, IP governance & SaaS (System-as-a-Sentiment) cloud.', 'Belize: Marine-coastal bioemotional monitoring & STEM education.', 'Articulation: Distributed Central American bioreactor network via centralized Affective AI.'] }
+  ];
+  GUIDE_DATA.zh.ca = [
+    { h: '尼加拉瓜与圣萨尔瓦多', ul: ['尼加拉瓜：项目创始总部 (Dr. Oporta Barrera)，聚焦生物肥料与再生农业。', '圣萨尔瓦多：模块化生物制药、心理生物反馈治疗与 BSL-1/2 实验室。'] },
+    { h: '危地马拉、哥斯达黎加与洪都拉斯', ul: ['危地马拉：食品链情感溯源与流域监测。', '哥斯达黎加：法规认证、情感生物伦理与 TRL 7–8 产业化。', '洪都拉斯：重金属与烃类生物修复。'] },
+    { h: '巴拿马与伯利兹 (SICA 区域网)', ul: ['巴拿马：区域物流枢纽、知识产权与 SaaS 云端协同。', '伯利兹：海洋海岸生态监测与生物接口科普。', '协同机制：通过集中式情感 AI 互联的中美洲分布式生物反应器网络。'] }
+  ];
 
-      ctx.clearRect(0, 0, w, h);
+  function updateExtraHUDs() {
+    const gen = Math.max(82.0, 99.2 - (state.cycles - 1) * 0.35);
+    state.genStability = gen;
+    document.getElementById('badge-gen').textContent = 'Gen. ' + gen.toFixed(1) + '%';
+    const statusEl = document.getElementById('hud2-status');
+    statusEl.textContent = gen >= 95 ? 'OK' : 'CRISPR REQ';
+    statusEl.style.color = gen >= 95 ? 'var(--success)' : '#F59E0B';
+    document.getElementById('hud2-body').textContent = `50h: ${Math.max(2, 50 - state.cycles*2)}h • 72h: OK • Gen: ${gen.toFixed(1)}%`;
 
-      if (simParams.useAR) {
-        drawARSimulator(w, h);
-      } else {
-        // Black Titanium
-        const grad = ctx.createRadialGradient(w/2, h/2, 20, w/2, h/2, Math.max(w, h));
-        grad.addColorStop(0, '#090e17');
-        grad.addColorStop(1, '#010204');
-        ctx.fillStyle = grad;
-        ctx.fillRect(0, 0, w, h);
-      }
+    const cInfo = CA_DATA[state.lang][state.region];
+    document.getElementById('hud3-country').textContent = cInfo.name;
+    document.getElementById('hud3-body').textContent = cInfo.summary;
+  }
 
-      // Draw Grid on floor
-      if (simParams.useGrid) {
-        ctx.save();
-        ctx.strokeStyle = 'rgba(0, 240, 255, 0.08)';
-        ctx.lineWidth = 1;
-        const gridSize = 40;
-        const perspectiveZ = 300;
-        
-        for (let g = -5; g <= 5; g++) {
-          const projectGrid = (x, y, z) => {
-            const cY = Math.cos(time * 0.12);
-            const sY = Math.sin(time * 0.12);
-            const cX = Math.cos(rotX);
-            const sX = Math.sin(rotX);
+  // Scale / Miniaturization buttons
+  document.querySelectorAll('.scale-btn').forEach(btn => {
+    btn.addEventListener('click', () => {
+      document.querySelectorAll('.scale-btn').forEach(b => b.classList.remove('active'));
+      btn.classList.add('active');
+      state.bioScale = parseFloat(btn.dataset.scale);
+    });
+  });
 
-            const x1 = x * cY - z * sY;
-            const z1 = x * sY + z * cY;
-            
-            const y2 = y * cX - z1 * sX;
-            const z2 = y * sX + z1 * cX;
+  // Calibration & Cycles
+  document.getElementById('rng-cycles').addEventListener('input', e => {
+    state.cycles = parseInt(e.target.value, 10);
+    document.getElementById('val-cycles').textContent = state.cycles + ' / 30';
+    updateExtraHUDs();
+  });
+  document.getElementById('btn-calib-fix').addEventListener('click', () => {
+    state.cycles = 1;
+    document.getElementById('rng-cycles').value = 1;
+    document.getElementById('val-cycles').textContent = '1 / 30';
+    updateExtraHUDs();
+  });
 
-            const scale = zoom / (z2 + perspectiveZ);
-            return {
-              x: x1 * scale + w / 2,
-              y: y2 * scale + h * 0.55
-            };
-          };
+  // Regional Central America selector
+  document.querySelectorAll('.reg-btn').forEach(btn => {
+    btn.addEventListener('click', () => {
+      document.querySelectorAll('.reg-btn').forEach(b => b.classList.remove('active'));
+      btn.classList.add('active');
+      state.region = btn.dataset.reg;
+      const targetMode = CA_DATA[state.lang][state.region].mode;
+      const mBtn = document.querySelector(`.mode-btn[data-mode="${targetMode}"]`);
+      if (mBtn) mBtn.click();
+      updateExtraHUDs();
+    });
+  });
 
-          const p1 = projectGrid(g * gridSize, 70, -200);
-          const p2 = projectGrid(g * gridSize, 70, 200);
-          ctx.beginPath();
-          ctx.moveTo(p1.x, p1.y);
-          ctx.lineTo(p2.x, p2.y);
-          ctx.stroke();
-
-          const q1 = projectGrid(-200, 70, g * gridSize);
-          const q2 = projectGrid(200, 70, g * gridSize);
-          ctx.beginPath();
-          ctx.moveTo(q1.x, q1.y);
-          ctx.lineTo(q2.x, q2.y);
-          ctx.stroke();
-        }
-        ctx.restore();
-      }
-
-      // Trig variables
-      const cY = Math.cos(time * 0.12);
-      const sY = Math.sin(time * 0.12);
-      const cX = Math.cos(rotX);
-      const sX = Math.sin(rotX);
-      const d = 300;
-
-      const project = (x, y, z) => {
-        const x1 = x * cY - z * sY;
-        const z1 = x * sY + z * cY;
-
-        const y2 = y * cX - z1 * sX;
-        const z2 = y * sX + z1 * cX;
-
-        const scale = zoom / (z2 + d);
-        return {
-          x: x1 * scale + w / 2,
-          y: y2 * scale + h * 0.5,
-          zDepth: z2,
-          scale: scale
-        };
-      };
-
-      let bioColor = '#00f0ff';
-      let glowColor = 'rgba(0, 240, 255, ';
-      if (currentEmotion === 'joy') {
-        bioColor = '#ffd700';
-        glowColor = 'rgba(255, 215, 0, ';
-      } else if (currentEmotion === 'sadness') {
-        bioColor = '#a832ff';
-        glowColor = 'rgba(155, 89, 182, ';
-      } else if (currentEmotion === 'anger') {
-        bioColor = '#ff2828';
-        glowColor = 'rgba(255, 40, 40, ';
-      }
-
-      const elements = [];
-
-      // Add cylinder hoops
-      const cylinderRadius = 60;
-      const cylinderLength = 160;
-      const steps = 7;
-      const slices = 12;
-
-      for (let s = 0; s < steps; s++) {
-        const xPos = -cylinderLength / 2 + (s * cylinderLength) / (steps - 1);
-        elements.push({
-          depth: xPos * sY,
-          draw: () => {
-            ctx.beginPath();
-            ctx.strokeStyle = 'rgba(0, 240, 255, ' + (0.15 + (1 - Math.abs(s - (steps-1)/2)/steps) * 0.25) + ')';
-            ctx.lineWidth = s === 0 || s === steps - 1 ? 2.5 : 1;
-
-            for (let i = 0; i <= slices; i++) {
-              const angle = (i * Math.PI * 2) / slices;
-              const r = cylinderRadius;
-              const yPos = Math.sin(angle) * r;
-              const zPos = Math.cos(angle) * r;
-              const p = project(xPos, yPos, zPos);
-              if (i === 0) ctx.moveTo(p.x, p.y);
-              else ctx.lineTo(p.x, p.y);
-            }
-            ctx.stroke();
-
-            // Acoustic cap transmitters
-            if (s === 0 || s === steps - 1) {
-              const c = project(xPos, 0, 0);
-              ctx.beginPath();
-              ctx.arc(c.x, c.y, Math.max(1, 4 * c.scale / 100), 0, Math.PI * 2);
-              ctx.fillStyle = s === 0 ? '#ff3b30' : bioColor;
-              ctx.fill();
-
-              // sound wave deforms
-              const waveRadius = ((time * 120 + s * 45) % 100) / 100 * cylinderRadius;
-              ctx.beginPath();
-              ctx.strokeStyle = glowColor + (0.7 * (1 - waveRadius/cylinderRadius)) + ')';
-              ctx.lineWidth = 1.5;
-              for (let i = 0; i <= slices; i++) {
-                const angle = (i * Math.PI * 2) / slices;
-                const p = project(xPos, Math.sin(angle) * waveRadius, Math.cos(angle) * waveRadius);
-                if (i === 0) ctx.moveTo(p.x, p.y);
-                else ctx.lineTo(p.x, p.y);
-              }
-              ctx.stroke();
-            }
-          }
-        });
-      }
-
-      // Central shaft
-      elements.push({
-        depth: 0,
-        draw: () => {
-          const pStart = project(-cylinderLength/2, 0, 0);
-          const pEnd = project(cylinderLength/2, 0, 0);
-          ctx.beginPath();
-          ctx.strokeStyle = 'rgba(0, 240, 255, 0.4)';
-          ctx.lineWidth = 2.5;
-          ctx.moveTo(pStart.x, pStart.y);
-          ctx.lineTo(pEnd.x, pEnd.y);
-          ctx.stroke();
-
-          ctx.beginPath();
-          ctx.strokeStyle = bioColor;
-          ctx.lineWidth = 1.2;
-          let helixFirst = true;
-          for (let xl = -cylinderLength/2; xl <= cylinderLength/2; xl += 6) {
-            const angle = xl * 0.15 + time * 3.5;
-            const pt = project(xl, Math.sin(angle)*11, Math.cos(angle)*11);
-            if (helixFirst) {
-              ctx.moveTo(pt.x, pt.y);
-              helixFirst = false;
-            } else {
-              ctx.lineTo(pt.x, pt.y);
-            }
-          }
-          ctx.stroke();
-        }
-      });
-
-      // Bacteria swarms physics
-      for (let k = 0; k < Math.min(bacteria.length, simParams.bacteriaCount); k++) {
-        const bact = bacteria[k];
-        
-        // Limits checks
-        const edgeLimit = cylinderLength / 2 - 10;
-        if (bact.x > edgeLimit) bact.vx -= 0.15;
-        if (bact.x < -edgeLimit) bact.vx += 0.15;
-
-        const dist = Math.sqrt(bact.y * bact.y + bact.z * bact.z);
-        const limitRadius = cylinderRadius - 12;
-        if (dist > limitRadius) {
-          bact.vx -= (bact.y/dist) * 1.5;
-          bact.vz -= (bact.z/dist) * 1.5;
-        }
-
-        const cohesionFrac = simParams.cohesion * 0.00035;
-        const friction = 1 - (simParams.viscosity * 0.0005);
-        bact.x += bact.vx * friction;
-        bact.y += bact.vy * friction;
-        bact.z += bact.vz * friction;
-        bact.tailPhase += 0.25;
-
-        const scr = project(bact.x, bact.y, bact.z);
-
-        elements.push({
-          depth: scr.zDepth,
-          draw: () => {
-            const r = Math.max(1, bact.radius * (scr.scale / 100));
-            
-            // Glow
-            const cellGrad = ctx.createRadialGradient(scr.x, scr.y, 0, scr.x, scr.y, r * 2.8);
-            cellGrad.addColorStop(0, '#ffffff');
-            cellGrad.addColorStop(0.35, bioColor);
-            cellGrad.addColorStop(1, 'rgba(0,0,0,0)');
-            ctx.fillStyle = cellGrad;
-            ctx.beginPath();
-            ctx.arc(scr.x, scr.y, r * 3, 0, Math.PI * 2);
-            ctx.fill();
-
-            ctx.fillStyle = '#ffffff';
-            ctx.strokeStyle = bioColor;
-            ctx.lineWidth = 1.5;
-            ctx.beginPath();
-            ctx.arc(scr.x, scr.y, r, 0, Math.PI * 2);
-            ctx.fill();
-            ctx.stroke();
-          }
-        });
-      }
-
-      // Rotating active modular physical shield loops
-      for (let sIdx = 0; sIdx < 3; sIdx++) {
-        const shieldIsActive = offlineShields[sIdx];
-        const shX = -50 + sIdx * 50;
-        const shR = cylinderRadius + 15 + sIdx * 8;
-        const shRotSpeed = (sIdx + 1) * 0.4 * (shX < 0 ? -1 : 1);
-        const shRotAngle = time * shRotSpeed;
-
-        elements.push({
-          depth: shX * sY,
-          draw: () => {
-            ctx.beginPath();
-            ctx.lineWidth = 2;
-            if (shieldIsActive) {
-              ctx.strokeStyle = sIdx === 0 ? 'rgba(0, 240, 255, 0.35)' : sIdx === 1 ? 'rgba(129, 140, 248, 0.35)' : 'rgba(52, 211, 153, 0.35)';
-              ctx.setLineDash([8, 12]);
-            } else {
-              ctx.strokeStyle = 'rgba(239, 68, 68, 0.15)';
-              ctx.setLineDash([2, 8]);
-            }
-
-            for (let i = 0; i <= slices; i++) {
-              const angle = (i * Math.PI * 2) / slices + shRotAngle;
-              const yPos = Math.sin(angle) * shR;
-              const zPos = Math.cos(angle) * shR;
-              const p = project(shX, yPos, zPos);
-              if (i === 0) ctx.moveTo(p.x, p.y);
-              else ctx.lineTo(p.x, p.y);
-            }
-            ctx.stroke();
-            ctx.setLineDash([]); // Reset line dash
-          }
-        });
-      }
-
-      // Interactive nodes projection with 6-nodes configuration
-      const inlineNodes = [
-        { id: '1', name: currentLang === 'es' ? 'Voz' : currentLang === 'zh' ? '声纹' : 'Vocal', val: currentEmotion.toUpperCase(), x: -150, y: -45, z: 0 },
-        { id: '2', name: 'AI Dec', val: '94% Acc', x: -90, y: -45, z: 25 },
-        { id: '3', name: 'Piezo', val: simParams.frequency + 'Hz', x: -30, y: -45, z: -25 },
-        { id: '4', name: 'TRPA1', val: simParams.membrane + '%', x: 30, y: -45, z: 25 },
-        { id: '5', name: currentLang === 'es' ? 'Cascada' : currentLang === 'zh' ? '级联' : 'Cascade', val: 'TRANS', x: 90, y: -45, z: -25 },
-        { id: '6', name: currentLang === 'es' ? 'Comp.' : currentLang === 'zh' ? '目标' : 'Yield', val: offlineStorm ? '99%' : '78%', x: 150, y: -45, z: 0 }
-      ];
-
-      inlineNodes.forEach(node => {
-        const nodScr = project(node.x, node.y, node.z);
-        const nodeIsSelected = selectedNodeId === node.id;
-
-        elements.push({
-          depth: nodScr.zDepth + 15,
-          draw: () => {
-            // Standard or High-Glow Selection Halo Aura
-            ctx.beginPath();
-            ctx.arc(nodScr.x, nodScr.y, nodeIsSelected ? 22 : 16, 0, Math.PI * 2);
-            ctx.fillStyle = nodeIsSelected ? 'rgba(0, 240, 255, 0.22)' : 'rgba(0, 240, 255, 0.08)';
-            ctx.strokeStyle = nodeIsSelected ? '#ffffff' : '#00f0ff';
-            ctx.lineWidth = nodeIsSelected ? 2.5 : 1.2;
-            ctx.fill();
-            ctx.stroke();
-
-            // Dynamic Targeting reticle projections
-            if (nodeIsSelected) {
-              ctx.save();
-              ctx.strokeStyle = '#00f0ff';
-              ctx.lineWidth = 1;
-              ctx.setLineDash([4, 4]);
-              
-              // Draw targeted corner brackets
-              const bS = 6; // Bracket size
-              const rR = 26; // Radius offset
-              
-              // Top-Left corner bracket
-              ctx.beginPath();
-              ctx.moveTo(nodScr.x - rR, nodScr.y - rR + bS);
-              ctx.lineTo(nodScr.x - rR, nodScr.y - rR);
-              ctx.lineTo(nodScr.x - rR + bS, nodScr.y - rR);
-              ctx.stroke();
-
-              // Top-Right corner bracket
-              ctx.beginPath();
-              ctx.moveTo(nodScr.x + rR, nodScr.y - rR + bS);
-              ctx.lineTo(nodScr.x + rR, nodScr.y - rR);
-              ctx.lineTo(nodScr.x + rR - bS, nodScr.y - rR);
-              ctx.stroke();
-
-              // Bottom-Left corner bracket
-              ctx.beginPath();
-              ctx.moveTo(nodScr.x - rR, nodScr.y + rR - bS);
-              ctx.lineTo(nodScr.x - rR, nodScr.y + rR);
-              ctx.lineTo(nodScr.x - rR + bS, nodScr.y + rR);
-              ctx.stroke();
-
-              // Bottom-Right corner bracket
-              ctx.beginPath();
-              ctx.moveTo(nodScr.x + rR, nodScr.y + rR - bS);
-              ctx.lineTo(nodScr.x + rR, nodScr.y + rR);
-              ctx.lineTo(nodScr.x + rR - bS, nodScr.y + rR);
-              ctx.stroke();
-
-              // Draw ground projection reference line
-              const pBase = project(node.x, 70, node.z); // Project to ground floor grid
-              ctx.beginPath();
-              ctx.moveTo(nodScr.x, nodScr.y + 22);
-              ctx.lineTo(pBase.x, pBase.y);
-              ctx.strokeStyle = 'rgba(0, 240, 255, 0.4)';
-              ctx.stroke();
-
-              ctx.setLineDash([]);
-              ctx.restore();
-            }
-
-            ctx.fillStyle = '#fff';
-            ctx.font = 'bold 8.5px Courier New';
-            ctx.textAlign = 'center';
-            ctx.fillText(node.name, nodScr.x, nodScr.y - 1.5);
-            ctx.fillStyle = nodeIsSelected ? '#ffffff' : '#00f0ff';
-            ctx.font = 'bold 7.5px Courier New';
-            ctx.fillText(node.val, nodScr.x, nodScr.y + 8);
-          }
-        });
-      });
-
-      // Depth sort
-      elements.sort((a,b) => b.depth - a.depth);
-      elements.forEach(el => el.draw());
-
-      // Bloom Effect overlays
-      if (simParams.useBloom) {
-        ctx.save();
-        ctx.globalCompositeOperation = 'screen';
-        ctx.globalAlpha = 0.18;
-        ctx.filter = 'blur(8px)';
-        ctx.drawImage(canvas, 0, 0, w, h);
-        ctx.restore();
-      }
-
-      requestAnimationFrame(render3D);
+  // Keyboard shortcuts
+  window.addEventListener('keydown', e => {
+    if (e.target.tagName === 'INPUT') return;
+    if (e.code === 'Space') { e.preventDefault(); document.getElementById('btn-play').click(); }
+    else if (e.key === 'e' || e.key === 'E') {
+      state.explode = state.explode > 0.5 ? 0 : 0.75;
+      document.getElementById('rng-explode').value = state.explode;
+      document.getElementById('val-explode').textContent = Math.round(state.explode * 100) + '%';
     }
+    else if (e.key === 'r' || e.key === 'R') { document.getElementById('btn-reset').click(); }
+    else if (e.key === 't' || e.key === 'T') { document.getElementById('btn-tour').click(); }
+    else if ('123456'.includes(e.key)) {
+      const emos = ['joy', 'calm', 'sad', 'euphoria', 'alert', 'gratitude'];
+      const b = document.querySelector(`.emo-btn[data-emo="${emos[parseInt(e.key,10)-1]}"]`);
+      if (b) b.click();
+    }
+  });
 
-    // Initialize elements on DOM load
-    initBacteria();
-    render3D();
+  // Hook into applyLanguage
+  const prevApplyLang2 = applyLanguage;
+  applyLanguage = function(lang) {
+    prevApplyLang2(lang);
+    updateExtraHUDs();
+  };
+  updateExtraHUDs();
 
-    setLanguage('es');
-
-    // Simulate logs in background to mimic active biological telemetry
-    setInterval(() => {
-      const phrases = [
-        "Translocación de canal TRPA1 detectada con éxito.",
-        "Compresión de vectores en espacio PAD completados.",
-        "IA Afectiva ajustando matriz Q(S_t, A_t) -> Recompensa: +0.45",
-        "Tasa de expresión sintética modulándose por ondas de presión.",
-        "Interacción emotiva: equilibrio bioquímico óptimo detectado.",
-        "Mitigación de sesgos algorítmicos: calibración de prosodia OK.",
-        "Secreción metabólica del cultivo incrementada un 32%.",
-        "Sincronizando modulación mecanoacústica..."
-      ];
-      const selected = phrases[Math.floor(Math.random() * phrases.length)];
-      addLog(selected);
-    }, 4500);
-
-  </script>
+  updateHUD();
+  requestAnimationFrame(frame);
+})();
+</script>
 </body>
 </html>
