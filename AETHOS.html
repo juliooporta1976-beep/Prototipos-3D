@@ -1,435 +1,1570 @@
 <!DOCTYPE html>
 <html lang="es">
 <head>
-    <meta charset="UTF-8">
-    <meta name="viewport" content="width=device-width, initial-scale=1.0, user-scalable=no">
-    <title>AETHOS - Dr. Julio César Oporta Barrera // Pitch Visionario Interactivo</title>
-    <style>
-        :root {
-            --cyan: #4FC3F7;
-            --cyan-glow: rgba(79, 195, 247, 0.6);
-            --grafito: #1A1A1D;
-            --plata: #CFD8DC;
-            --clinico: #FFFFFF;
-            --antracita: #050506;
-            --hud-bg: rgba(10, 10, 12, 0.75);
-            --border-glow: rgba(79, 195, 247, 0.25);
-            --alert: #F48FB1;
-        }
-        
-        body, html { margin: 0; padding: 0; width: 100%; height: 100%; overflow: hidden; background-color: var(--antracita); font-family: 'Segoe UI', Roboto, Helvetica, Arial, sans-serif; color: var(--plata); user-select: none; cursor: crosshair; }
-        canvas { display: block; position: absolute; top: 0; left: 0; z-index: 1; }
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>AETHOS 3D — El Motor de la Autenticidad Humana</title>
+<style>
+  :root {
+    --bg: #0F172A;
+    --panel: rgba(15, 23, 42, 0.86);
+    --panel-border: rgba(79, 195, 247, 0.30);
+    --text: #F8FAFC;
+    --muted: #94A3B8;
+    --btn: #2563EB;
+    --success: #10B981;
+    --accent: #8B5CF6;
+    --fx: #06B6D4;
+    --cyan: #4FC3F7;
+    --orange: #FF6B35;
+  }
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+  html, body {
+    width: 100%; height: 100%; overflow: hidden;
+    background: var(--bg); color: var(--text);
+    font-family: 'Segoe UI', system-ui, -apple-system, BlinkMacSystemFont, Roboto, sans-serif;
+    user-select: none;
+  }
+  #gl-canvas {
+    position: fixed; inset: 0; width: 100%; height: 100%; display: block;
+    background: radial-gradient(circle at 50% 45%, #16233d 0%, #0F172A 68%, #070b14 100%);
+    cursor: grab;
+  }
+  #gl-canvas:active { cursor: grabbing; }
 
-        /* HUD: HEADER */
-        #hud-header { position: absolute; top: 25px; left: 25px; z-index: 10; pointer-events: none; }
-        .autor-title { font-size: 24px; font-weight: 900; letter-spacing: 4px; color: var(--clinico); text-shadow: 0 0 15px var(--cyan-glow); margin: 0; text-transform: uppercase; }
-        .sub-title { font-size: 11px; letter-spacing: 5px; color: var(--cyan); margin-top: 8px; font-weight: 600; font-family: monospace; }
+  /* Top-left mandatory black author badge */
+  .author-badge {
+    position: fixed; top: 10px; left: 10px; z-index: 50;
+    background: linear-gradient(135deg, #F8FAFC 0%, #E2E8F0 100%);
+    color: #000000;
+    padding: 7px 12px;
+    border-radius: 8px;
+    border: 1.5px solid #94A3B8;
+    box-shadow: 0 4px 16px rgba(0, 0, 0, 0.45), 0 0 10px rgba(79, 195, 247, 0.22);
+    font-weight: 800;
+    font-size: 13px;
+    letter-spacing: 0.25px;
+    display: flex; align-items: center; gap: 7px;
+    white-space: nowrap;
+  }
+  .author-dot {
+    width: 8px; height: 8px; border-radius: 50%;
+    background: #06B6D4; border: 1.5px solid #000000; flex-shrink: 0;
+  }
 
-        /* HUD: MULTILENGUAJE */
-        #hud-lang { position: absolute; top: 25px; right: 25px; z-index: 10; display: flex; gap: 10px; pointer-events: auto; }
-        .btn-lang { background: rgba(5,5,6,0.8); border: 1px solid var(--border-glow); color: var(--plata); padding: 8px 16px; font-size: 10px; font-weight: 800; letter-spacing: 1px; cursor: pointer; transition: all 0.3s ease; backdrop-filter: blur(10px); text-transform: uppercase; }
-        .btn-lang.active, .btn-lang:hover { border-color: var(--cyan); color: var(--cyan); box-shadow: 0 0 20px rgba(79, 195, 247, 0.3); background: rgba(79, 195, 247, 0.1); }
+  /* Top Header Bar */
+  .top-bar {
+    position: fixed; top: 10px; left: 242px; right: 10px; z-index: 40;
+    display: flex; align-items: center; justify-content: space-between; gap: 8px;
+    pointer-events: none;
+  }
+  .top-bar > * { pointer-events: auto; }
+  .brand-pill {
+    background: var(--panel); backdrop-filter: blur(12px);
+    border: 1px solid var(--panel-border); border-radius: 9px;
+    padding: 5px 11px; display: flex; align-items: center; gap: 8px;
+    box-shadow: 0 4px 18px rgba(0,0,0,0.4); white-space: nowrap;
+  }
+  .brand-title { font-size: 12.5px; font-weight: 700; color: var(--cyan); }
+  .state-pill {
+    padding: 2px 8px; border-radius: 999px; font-size: 10px; font-weight: 800;
+    text-transform: uppercase; letter-spacing: 0.5px; border: 1px solid currentColor;
+  }
 
-        /* HUD: PANELES LATERALES (TELEMETRÍA) */
-        .hud-panel { position: absolute; top: 120px; z-index: 10; width: 260px; background: linear-gradient(180deg, var(--hud-bg) 0%, rgba(5,5,6,0.9) 100%); border: 1px solid var(--border-glow); padding: 18px; backdrop-filter: blur(12px); font-family: monospace; font-size: 11px; pointer-events: none; transition: all 0.3s ease; }
-        #hud-left { left: 25px; border-left: 3px solid var(--cyan); box-shadow: 10px 10px 30px rgba(0,0,0,0.8); }
-        #hud-right { right: 25px; border-right: 3px solid var(--plata); box-shadow: -10px 10px 30px rgba(0,0,0,0.8); }
-        
-        .hud-section-title { color: var(--cyan); font-size: 12px; font-weight: 800; letter-spacing: 3px; margin-bottom: 15px; border-bottom: 1px solid rgba(79,195,247,0.15); padding-bottom: 6px; text-transform: uppercase; text-shadow: 0 0 8px var(--cyan-glow); }
-        .metric-row { display: flex; justify-content: space-between; margin-bottom: 10px; align-items: center; border-bottom: 1px dashed rgba(255,255,255,0.05); padding-bottom: 4px;}
-        .metric-label { color: rgba(207, 216, 220, 0.7); font-size: 10px; }
-        .metric-value { color: var(--clinico); font-weight: bold; text-shadow: 0 0 5px rgba(255,255,255,0.3); }
-        .metric-value.highlight { color: var(--cyan); text-shadow: 0 0 10px var(--cyan-glow); }
-        .metric-value.critical { color: var(--alert); text-shadow: 0 0 10px rgba(244, 143, 177, 0.6); }
+  .top-actions { display: flex; align-items: center; gap: 5px; flex-wrap: nowrap; }
+  .lang-group, .btn-group {
+    background: var(--panel); backdrop-filter: blur(12px);
+    border: 1px solid var(--panel-border); border-radius: 8px;
+    padding: 3px; display: flex; gap: 3px;
+  }
+  button {
+    border: none; cursor: pointer; font-family: inherit; transition: all 0.16s ease;
+    color: var(--text); background: transparent; border-radius: 5px;
+    font-size: 11px; font-weight: 600; padding: 5px 7px; white-space: nowrap;
+  }
+  button:hover { background: rgba(79, 195, 247, 0.16); }
+  button.active { background: var(--btn); color: #fff; box-shadow: 0 0 10px rgba(37, 99, 235, 0.45); }
+  button.btn-accent { background: var(--accent); color: #fff; }
+  button.btn-success { background: var(--success); color: #042f2e; font-weight: 700; }
+  button.btn-orange { background: var(--orange); color: #fff; }
+  button.btn-fx { background: rgba(6, 182, 212, 0.18); border: 1px solid var(--fx); color: var(--cyan); }
 
-        /* HUD: INSPECTOR DE NODOS (INTERACTIVO) */
-        #node-inspector { position: absolute; top: 50%; right: 310px; transform: translateY(-50%); width: 220px; background: rgba(5,5,6,0.85); border: 1px solid var(--cyan); padding: 15px; font-family: monospace; font-size: 10px; color: var(--plata); display: none; pointer-events: none; z-index: 20; box-shadow: 0 0 25px rgba(79, 195, 247, 0.2); backdrop-filter: blur(5px); }
-        .node-title { color: var(--cyan); font-weight: bold; font-size: 12px; margin-bottom: 8px; letter-spacing: 1px; border-bottom: 1px solid var(--cyan); padding-bottom: 4px; }
-        .node-data { margin-bottom: 4px; display: flex; justify-content: space-between; }
+  /* Additional HUD 1: Top-Center Live Telemetry Strip (strictly in center clearance) */
+  .telemetry-strip {
+    position: fixed; top: 52px; left: 50%; transform: translateX(-50%); z-index: 28;
+    background: rgba(15, 23, 42, 0.78); backdrop-filter: blur(10px);
+    border: 1px solid rgba(79, 195, 247, 0.25); border-radius: 999px;
+    padding: 4px 14px; display: flex; align-items: center; gap: 14px;
+    font-size: 11px; box-shadow: 0 4px 16px rgba(0,0,0,0.4);
+    white-space: nowrap; pointer-events: none;
+  }
+  .ts-item b { color: var(--cyan); margin-left: 3px; }
+  .ts-sep { width: 1px; height: 12px; background: rgba(148,163,184,0.28); }
 
-        /* HUD: PANEL CENTRAL INFERIOR (MÓDULOS) */
-        #control-center { position: absolute; bottom: 25px; left: 50%; transform: translateX(-50%); z-index: 10; background: var(--hud-bg); border: 1px solid rgba(79, 195, 247, 0.2); border-radius: 4px; padding: 20px; width: 94%; max-width: 1200px; backdrop-filter: blur(15px); box-shadow: 0 20px 50px rgba(0,0,0,0.9); pointer-events: auto; }
-        .grid-modules { display: grid; grid-template-columns: repeat(auto-fit, minmax(130px, 1fr)); gap: 10px; width: 100%; }
-        
-        .btn-mod { background: var(--grafito); border: 1px solid rgba(207,216,220,0.15); color: var(--plata); padding: 12px 6px; font-size: 9px; font-weight: 800; font-family: 'Segoe UI', sans-serif; cursor: pointer; text-transform: uppercase; transition: all 0.3s cubic-bezier(0.16, 1, 0.3, 1); text-align: center; letter-spacing: 1px; position: relative; overflow: hidden; }
-        .btn-mod::before { content: ''; position: absolute; top: 0; left: -100%; width: 100%; height: 100%; background: linear-gradient(90deg, transparent, rgba(79, 195, 247, 0.2), transparent); transition: left 0.5s; }
-        .btn-mod:hover::before { left: 100%; }
-        .btn-mod:hover { background: rgba(79, 195, 247, 0.05); border-color: var(--cyan); color: var(--cyan); }
-        .btn-mod.active { background: rgba(79, 195, 247, 0.15); border-color: var(--cyan); color: var(--clinico); box-shadow: inset 0 0 15px rgba(79,195,247,0.3); }
-        
-        .btn-mod.new-mod { border-color: #B39DDB; color: #B39DDB; }
-        .btn-mod.new-mod.active { background: rgba(179, 157, 219, 0.15); border-color: #B39DDB; color: #FFF; box-shadow: inset 0 0 15px rgba(179, 157, 219, 0.3); }
-        
-        .btn-mod.critical { border-color: var(--alert); color: var(--alert); }
-        .btn-mod.critical.active { background: rgba(244, 143, 177, 0.15); border-color: var(--alert); color: #FFF; box-shadow: inset 0 0 20px rgba(244, 143, 177, 0.4); }
+  /* Additional HUD 2: Live Biofeedback Oscilloscope HUD (Bottom-Center above dock when toggled) */
+  .scope-hud {
+    position: fixed; bottom: 62px; left: 50%; transform: translateX(-50%); z-index: 32;
+    width: 380px; max-width: calc(100vw - 600px); min-width: 280px;
+    background: rgba(15, 23, 42, 0.90); backdrop-filter: blur(12px);
+    border: 1px solid var(--cyan); border-radius: 10px; padding: 7px 10px;
+    box-shadow: 0 8px 26px rgba(0,0,0,0.6); display: none;
+  }
+  .scope-hud.open { display: block; }
+  .scope-head { display: flex; justify-content: space-between; align-items: center; font-size: 10.5px; color: var(--cyan); font-weight: 700; margin-bottom: 4px; }
+  #scope-canvas { width: 100%; height: 54px; display: block; background: #070b14; border-radius: 6px; border: 1px solid rgba(79,195,247,0.2); }
 
-        .panel-actions { margin-top: 15px; display: flex; gap: 10px; }
-        .btn-action { flex: 1; padding: 12px; font-size: 11px; font-weight: 800; background: rgba(79,195,247,0.08); border: 1px solid var(--cyan); color: var(--cyan); cursor: pointer; text-transform: uppercase; font-family: monospace; letter-spacing: 2px; transition: all 0.3s; }
-        .btn-action:hover { background: var(--cyan); color: var(--antracita); box-shadow: 0 0 20px var(--cyan); }
+  /* 3D Floating Labels */
+  #labels-layer { position: fixed; inset: 0; pointer-events: none; z-index: 15; overflow: hidden; }
+  .label-3d {
+    position: absolute; transform: translate(-50%, -100%);
+    background: rgba(15, 23, 42, 0.84); backdrop-filter: blur(6px);
+    border: 1px solid rgba(79, 195, 247, 0.45);
+    color: #F8FAFC; padding: 2px 7px; border-radius: 5px;
+    font-size: 10px; font-weight: 700; white-space: nowrap;
+    box-shadow: 0 2px 8px rgba(0,0,0,0.5);
+    pointer-events: auto; cursor: pointer;
+  }
+  .label-3d:hover { border-color: var(--orange); background: rgba(30, 41, 59, 0.95); }
+  .label-3d .sub { display: block; font-size: 9px; color: var(--cyan); font-weight: 500; }
+  .label-3d.bldg { border-color: rgba(139, 92, 246, 0.45); }
+  .label-3d.bldg .sub { color: #cbd5e1; }
 
-        /* GRÁFICO DINÁMICO */
-        .graph-container { width: 100%; height: 50px; display: flex; align-items: flex-end; gap: 3px; margin-top: 15px; border-bottom: 1px solid rgba(255,255,255,0.1); }
-        .graph-bar { flex: 1; background: var(--cyan); opacity: 0.8; transition: height 0.1s ease; }
-        .graph-bar.alert { background: var(--alert); }
+  /* Slimmer Non-Obstructing Side HUDs */
+  .hud-left {
+    position: fixed; top: 56px; left: 10px; bottom: 62px; width: 280px; z-index: 30;
+    background: var(--panel); backdrop-filter: blur(14px);
+    border: 1px solid var(--panel-border); border-radius: 11px;
+    display: flex; flex-direction: column; overflow: hidden;
+    box-shadow: 0 10px 32px rgba(0,0,0,0.55); transition: transform 0.25s ease;
+  }
+  .hud-left.collapsed { transform: translateX(-305px); }
+  .hud-right {
+    position: fixed; top: 56px; right: 10px; bottom: 62px; width: 278px; z-index: 30;
+    background: var(--panel); backdrop-filter: blur(14px);
+    border: 1px solid var(--panel-border); border-radius: 11px;
+    display: flex; flex-direction: column; overflow: hidden;
+    box-shadow: 0 10px 32px rgba(0,0,0,0.55); transition: transform 0.25s ease;
+  }
+  .hud-right.collapsed { transform: translateX(305px); }
 
-        @media (max-width: 1024px) {
-            .hud-panel { display: none; }
-            #node-inspector { right: 20px; top: 100px; transform: none; }
-            .grid-modules { grid-template-columns: repeat(3, 1fr); }
-        }
-    </style>
+  .panel-tabs {
+    display: flex; border-bottom: 1px solid rgba(148, 163, 184, 0.18);
+    background: rgba(15, 23, 42, 0.75); padding: 4px; gap: 2px;
+  }
+  .panel-tabs button { flex: 1; font-size: 10px; padding: 5px 3px; }
+  .panel-body { flex: 1; overflow-y: auto; padding: 10px; display: flex; flex-direction: column; gap: 9px; }
+  .panel-body::-webkit-scrollbar { width: 4px; }
+  .panel-body::-webkit-scrollbar-thumb { background: rgba(79,195,247,0.3); border-radius: 4px; }
+
+  .card {
+    background: rgba(30, 41, 59, 0.55); border: 1px solid rgba(148, 163, 184, 0.16);
+    border-radius: 8px; padding: 9px;
+  }
+  .card-title {
+    font-size: 10px; font-weight: 700; text-transform: uppercase; letter-spacing: 0.5px;
+    color: var(--cyan); margin-bottom: 6px; display: flex; justify-content: space-between; align-items: center;
+  }
+
+  .metrics-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 6px; }
+  .metric-box {
+    background: rgba(15, 23, 42, 0.65); border: 1px solid rgba(79,195,247,0.2);
+    border-radius: 7px; padding: 6px; text-align: center;
+  }
+  .metric-val { font-size: 18px; font-weight: 800; color: #F8FAFC; line-height: 1.1; }
+  .metric-lbl { font-size: 9.5px; color: var(--muted); margin-top: 2px; }
+
+  .slider-row { margin-bottom: 6px; }
+  .slider-row:last-child { margin-bottom: 0; }
+  .slider-head { display: flex; justify-content: space-between; font-size: 11px; margin-bottom: 2px; }
+  .slider-head span:last-child { color: var(--cyan); font-weight: 700; }
+  input[type="range"] {
+    width: 100%; accent-color: var(--fx); cursor: pointer; height: 5px;
+    background: rgba(148, 163, 184, 0.25); border-radius: 4px;
+  }
+
+  .toggle-row {
+    display: flex; align-items: center; justify-content: space-between;
+    padding: 4px 0; font-size: 11px; border-bottom: 1px solid rgba(148,163,184,0.1);
+  }
+  .toggle-row:last-child { border-bottom: none; }
+  .switch {
+    position: relative; width: 32px; height: 18px; background: #334155;
+    border-radius: 999px; cursor: pointer; transition: 0.2s; flex-shrink: 0;
+  }
+  .switch.on { background: var(--success); }
+  .switch::after {
+    content: ''; position: absolute; top: 2px; left: 2px; width: 14px; height: 14px;
+    background: #fff; border-radius: 50%; transition: 0.2s;
+  }
+  .switch.on::after { left: 16px; }
+
+  .oracle-box {
+    background: linear-gradient(145deg, rgba(139, 92, 246, 0.16), rgba(6, 182, 212, 0.1));
+    border: 1px solid rgba(139, 92, 246, 0.45);
+    border-radius: 8px; padding: 9px; font-size: 11px; line-height: 1.42;
+  }
+  .oracle-tag { font-size: 9.5px; font-weight: 800; color: #c4b5fd; text-transform: uppercase; margin-bottom: 3px; }
+
+  .arch-layer {
+    background: rgba(15, 23, 42, 0.72); border-left: 3px solid var(--cyan);
+    border-radius: 6px; padding: 5px 7px; margin-bottom: 5px; font-size: 10.5px;
+  }
+  .arch-layer b { color: var(--cyan); display: block; font-size: 10.5px; }
+  .arch-layer span { color: #cbd5e1; font-size: 10px; }
+  .prc-step {
+    display: flex; align-items: center; gap: 6px; font-size: 10px; padding: 4px 5px;
+    border-radius: 5px; margin-bottom: 3px; background: rgba(15,23,42,0.55);
+    border: 1px solid rgba(148,163,184,0.12); transition: 0.2s;
+  }
+  .prc-step.lit { border-color: var(--orange); background: rgba(255,107,53,0.16); color: #fff; }
+  .prc-num {
+    width: 16px; height: 16px; border-radius: 50%; background: var(--btn);
+    display: flex; align-items: center; justify-content: center; font-weight: 800; font-size: 9.5px; flex-shrink: 0;
+  }
+
+  .scen-btn {
+    width: 100%; text-align: left; padding: 6px 8px; border-radius: 7px;
+    background: rgba(15,23,42,0.65); border: 1px solid rgba(79,195,247,0.2);
+    margin-bottom: 5px; font-size: 10.5px;
+  }
+  .scen-btn:hover, .scen-btn.active { border-color: var(--orange); background: rgba(255,107,53,0.15); }
+  .scen-btn .s-sub { display: block; font-size: 9.5px; color: var(--muted); font-weight: 400; margin-top: 2px; }
+
+  .pill-group { display: flex; gap: 4px; margin-top: 5px; }
+  .pill-btn { flex: 1; font-size: 10px; padding: 4px 5px; border: 1px solid rgba(148,163,184,0.25); }
+  .pill-btn.active { background: var(--accent); border-color: var(--accent); }
+
+  .json-box {
+    background: #070b14; border: 1px solid rgba(79,195,247,0.25);
+    border-radius: 6px; padding: 7px; font-family: Consolas, monospace;
+    font-size: 9.5px; color: #7dd3fc; white-space: pre-wrap; word-break: break-word;
+    max-height: 140px; overflow-y: auto;
+  }
+
+  /* Guided Tour Card (centered, never overlaps side HUDs) */
+  .tour-card {
+    position: fixed; bottom: 62px; left: 50%; transform: translateX(-50%); z-index: 36;
+    width: min(490px, calc(100vw - 590px)); min-width: 300px;
+    background: rgba(15, 23, 42, 0.93); backdrop-filter: blur(14px);
+    border: 1.5px solid var(--cyan); border-radius: 11px; padding: 10px 12px;
+    box-shadow: 0 10px 32px rgba(0,0,0,0.65); display: none;
+  }
+  .tour-card.open { display: block; }
+  .tour-head { display: flex; justify-content: space-between; align-items: center; margin-bottom: 4px; }
+  .tour-step-tag { font-size: 10px; font-weight: 800; color: var(--orange); text-transform: uppercase; }
+  .tour-title { font-size: 13px; font-weight: 800; color: #F8FAFC; margin-bottom: 3px; }
+  .tour-body { font-size: 11px; color: #cbd5e1; line-height: 1.4; margin-bottom: 7px; }
+  .tour-io { display: grid; grid-template-columns: 1fr 1fr 1fr; gap: 5px; margin-bottom: 7px; }
+  .tour-io-box { background: rgba(30,41,59,0.7); border-radius: 6px; padding: 4px 6px; font-size: 9.5px; }
+  .tour-io-box b { color: var(--cyan); display: block; margin-bottom: 1px; }
+  .tour-nav { display: flex; justify-content: space-between; align-items: center; gap: 6px; }
+
+  .bottom-dock {
+    position: fixed; bottom: 10px; left: 50%; transform: translateX(-50%); z-index: 35;
+    background: var(--panel); backdrop-filter: blur(14px);
+    border: 1px solid var(--panel-border); border-radius: 11px;
+    padding: 5px 7px; display: flex; align-items: center; gap: 5px;
+    box-shadow: 0 8px 28px rgba(0,0,0,0.6); max-width: calc(100vw - 20px); overflow-x: auto;
+  }
+  .dock-sep { width: 1px; height: 20px; background: rgba(148,163,184,0.25); margin: 0 2px; }
+
+  .decision-btn {
+    width: 100%; text-align: left; padding: 7px 9px; border-radius: 7px;
+    border: 1px solid rgba(148,163,184,0.25); background: rgba(15,23,42,0.7);
+    margin-bottom: 5px; display: flex; justify-content: space-between; align-items: center;
+  }
+  .decision-btn:hover { border-color: var(--cyan); background: rgba(37, 99, 235, 0.2); }
+  .decision-btn.opt-b { border-color: rgba(255,107,53,0.45); }
+  .decision-btn.opt-b:hover { border-color: var(--orange); background: rgba(255,107,53,0.18); }
+
+  #toast {
+    position: fixed; top: 88px; left: 50%; transform: translateX(-50%) translateY(-14px);
+    z-index: 60; background: rgba(15, 23, 42, 0.95); border: 1px solid var(--cyan);
+    color: #F8FAFC; padding: 8px 14px; border-radius: 8px; font-size: 11.5px; font-weight: 600;
+    opacity: 0; pointer-events: none; transition: all 0.25s ease;
+    box-shadow: 0 6px 24px rgba(0,0,0,0.6); max-width: 480px; text-align: center;
+  }
+  #toast.show { opacity: 1; transform: translateX(-50%) translateY(0); }
+
+  @media (max-width: 1180px) {
+    .hud-left, .hud-right { width: 245px; }
+    .brand-pill, .telemetry-strip { display: none; }
+    .tour-card, .scope-hud { width: calc(100vw - 24px); max-width: none; }
+  }
+</style>
 </head>
 <body>
 
-    <div id="hud-header">
-        <h1 class="autor-title">Dr. Julio César Oporta Barrera</h1>
-        <div class="sub-title" id="txt-subtitle">AETHOS // ARQUITECTURA EXISTENCIAL PROTOCONECTADA</div>
-    </div>
+<canvas id="gl-canvas"></canvas>
+<div id="labels-layer"></div>
 
-    <div id="hud-lang">
-        <button class="btn-lang active" onclick="translateSys('es')">ES</button>
-        <button class="btn-lang" onclick="translateSys('en')">EN</button>
-        <button class="btn-lang" onclick="translateSys('zh')">中文</button>
-    </div>
+<!-- Mandatory Top-Left Author Badge in Black -->
+<div class="author-badge" id="author-badge">
+  <span class="author-dot"></span>
+  <span>Dr. Julio César Oporta Barrera</span>
+</div>
 
-    <div id="hud-left" class="hud-panel">
-        <div class="hud-section-title" id="txt-telemetry">TELEMETRÍA EXISTENCIAL</div>
-        <div class="metric-row"><span class="metric-label">ESTADO DEL CORE:</span><span class="metric-value highlight">ONLINE</span></div>
-        <div class="metric-row"><span class="metric-label">COEF. COHERENCIA (C.C.):</span><span class="metric-value" id="val-cco">0.84</span></div>
-        <div class="metric-row"><span class="metric-label">LÚMINA_KYBER:</span><span class="metric-value highlight">SINCRONIZADO</span></div>
-        <div class="metric-row"><span class="metric-label">RESONANCIA VIRAL:</span><span class="metric-value" id="val-viral">24.5k Nodos/s</span></div>
-        <div class="metric-row"><span class="metric-label">VALOR DESCENTRALIZADO:</span><span class="metric-value highlight" id="val-fiat">1.42M Vol.</span></div>
-    </div>
+<!-- Top Bar -->
+<div class="top-bar">
+  <div class="brand-pill">
+    <div class="brand-title" data-i18n="appTitle">AETHOS 3D</div>
+    <span class="state-pill" id="top-state-pill">ACTIVADO</span>
+  </div>
 
-    <div id="hud-right" class="hud-panel">
-        <div class="hud-section-title" id="txt-ops">MÉTRICAS DE RENDIMIENTO</div>
-        <div class="metric-row"><span class="metric-label">NODOS ACTIVOS:</span><span class="metric-value" id="val-nodes">300</span></div>
-        <div class="metric-row"><span class="metric-label">CARGA DE SHADERS:</span><span class="metric-value">PBR NATIVO</span></div>
-        <div class="metric-row"><span class="metric-label">FÍSICA TOPOLÓGICA:</span><span class="metric-value" id="val-phys">ESTABLE</span></div>
-        <div class="metric-row"><span class="metric-label">ESTRÉS BIOMECÁNICO:</span><span class="metric-value" id="val-stress">Bajo (0.12)</span></div>
-        <div class="graph-container" id="performance-graph"></div>
+  <div class="top-actions">
+    <div class="btn-group">
+      <button id="btn-tour" class="btn-orange" data-i18n="btnTour">Guía</button>
+      <button id="btn-zen" data-i18n="btnZen">Vista 3D Pura</button>
+      <button id="btn-scope" class="btn-fx" data-i18n="btnScope">Osciloscopio</button>
+      <button id="btn-toggle-left" class="active" data-i18n="btnHudLeft">Telemetría</button>
+      <button id="btn-toggle-right" class="active" data-i18n="btnHudRight">Simulador</button>
+      <button id="btn-toggle-labels" class="active" data-i18n="btnLabels">Etiquetas</button>
+      <button id="btn-audio" class="btn-fx" data-i18n="btnAudioOff">528 Hz: OFF</button>
     </div>
-
-    <div id="node-inspector">
-        <div class="node-title" id="insp-title">NODO SELECCIONADO</div>
-        <div class="node-data"><span style="color:#CFD8DC">ID:</span><span id="insp-id">---</span></div>
-        <div class="node-data"><span style="color:#CFD8DC">Frecuencia:</span><span id="insp-freq" style="color:var(--cyan)">---</span></div>
-        <div class="node-data"><span style="color:#CFD8DC">Estado:</span><span id="insp-status">---</span></div>
-        <div class="node-data"><span style="color:#CFD8DC">Vector Vel:</span><span id="insp-vel">---</span></div>
+    <div class="lang-group">
+      <button class="lang-btn active" data-lang="es">ES</button>
+      <button class="lang-btn" data-lang="en">EN</button>
+      <button class="lang-btn" data-lang="zh">中文</button>
     </div>
+  </div>
+</div>
 
-    <div id="control-center">
-        <div class="grid-modules">
-            <button class="btn-mod active" id="mod-patent" onclick="toggleMod('patent')">MÓDULO PATENTE</button>
-            <button class="btn-mod" id="mod-bio" onclick="toggleMod('bio')">BIOMECÁNICA</button>
-            <button class="btn-mod" id="mod-phys" onclick="toggleMod('phys')">FÍSICA MODULAR</button>
-            <button class="btn-mod" id="mod-energy" onclick="toggleMod('energy')">ENERGÍA HÍBRIDA</button>
-            <button class="btn-mod" id="mod-swarm" onclick="toggleMod('swarm')">IA DE ENJAMBRE</button>
-            <button class="btn-mod new-mod" id="mod-net" onclick="toggleMod('net')">RED TRANSACCIONAL</button>
-            <button class="btn-mod new-mod" id="mod-grid" onclick="toggleMod('grid')">MALLA TOPOLÓGICA</button>
-            <button class="btn-mod critical" id="mod-singularity" onclick="toggleMod('singularity')">SINGULARIDAD SOMA</button>
-            <button class="btn-mod critical" id="mod-overdrive" onclick="toggleMod('overdrive')">SOBRECARGA NEURAL</button>
+<!-- Additional HUD 1: Top-Center Live Telemetry Strip -->
+<div class="telemetry-strip" id="telemetry-strip">
+  <span class="ts-item">C.C.<b id="ts-cc">0.42</b></span>
+  <span class="ts-sep"></span>
+  <span class="ts-item">HRV<b id="ts-hrv">72 BPM</b></span>
+  <span class="ts-sep"></span>
+  <span class="ts-item">SOMA<b id="ts-freq">528 Hz</b></span>
+  <span class="ts-sep"></span>
+  <span class="ts-item">PRC<b id="ts-lat" style="color:var(--success)">14 ms</b></span>
+</div>
+
+<!-- Additional HUD 2: Live Biofeedback Oscilloscope HUD -->
+<div class="scope-hud" id="scope-hud">
+  <div class="scope-head">
+    <span data-i18n="scopeTitle">Osciloscopio HRV + Onda SOMA-AETHOS</span>
+    <span id="scope-hz">528 Hz · 72 BPM</span>
+  </div>
+  <canvas id="scope-canvas" width="360" height="54"></canvas>
+</div>
+
+<!-- Left Tactical HUD -->
+<aside class="hud-left" id="hud-left">
+  <div class="panel-tabs">
+    <button class="tab-l active" data-tab="l-metrics" data-i18n="tabMetrics">Métricas</button>
+    <button class="tab-l" data-tab="l-oracle" data-i18n="tabOracle">Núcleo IA</button>
+    <button class="tab-l" data-tab="l-arch" data-i18n="tabArch">Arquitec.</button>
+    <button class="tab-l" data-tab="l-eco" data-i18n="tabEco">Escenarios</button>
+    <button class="tab-l" data-tab="l-prc" data-i18n="tabPrc">PRC</button>
+  </div>
+  <div class="panel-body">
+    <div id="l-metrics" class="tab-pane-l">
+      <div class="card">
+        <div class="card-title">
+          <span data-i18n="coherenceTitle">Coeficiente de Coherencia</span>
+          <span id="cc-badge" style="color:var(--orange)">0.42</span>
         </div>
-        <div class="panel-actions">
-            <button class="btn-action" id="btn-ar" onclick="toggleAR()">SIMULADOR DE REALIDAD AUMENTADA (AR PASSTHROUGH)</button>
+        <div class="metrics-grid">
+          <div class="metric-box"><div class="metric-val" id="val-cc">0.42</div><div class="metric-lbl" data-i18n="lblCC">C.C. Actual</div></div>
+          <div class="metric-box"><div class="metric-val" id="val-ccc" style="color:var(--cyan)">0.85</div><div class="metric-lbl" data-i18n="lblCCC">CCC Proyectado</div></div>
+          <div class="metric-box"><div class="metric-val" id="val-exitos" style="color:var(--success)">3</div><div class="metric-lbl" data-i18n="lblExitos">Éxitos</div></div>
+          <div class="metric-box"><div class="metric-val" id="val-progress" style="color:#c4b5fd">4.40</div><div class="metric-lbl" data-i18n="lblProgress">Progreso</div></div>
         </div>
+      </div>
+
+      <div class="card" style="margin-top:8px">
+        <div class="card-title" data-i18n="bioTitle">Biomecánica y Biofeedback (OMNIS)</div>
+        <div class="slider-row"><div class="slider-head"><span data-i18n="slIntention">Intención</span><span id="out-int">0.82</span></div><input type="range" id="in-int" min="0.1" max="1" step="0.01" value="0.82"></div>
+        <div class="slider-row"><div class="slider-head"><span data-i18n="slEmotion">Emoción</span><span id="out-emo">0.55</span></div><input type="range" id="in-emo" min="0.1" max="1" step="0.01" value="0.55"></div>
+        <div class="slider-row"><div class="slider-head"><span data-i18n="slBiology">Biología (HRV)</span><span id="out-bio">0.54</span></div><input type="range" id="in-bio" min="0.1" max="1" step="0.01" value="0.54"></div>
+        <div class="slider-row"><div class="slider-head"><span data-i18n="slFriction">Fricción</span><span id="out-fri">0.58</span></div><input type="range" id="in-fri" min="0.15" max="1" step="0.01" value="0.58"></div>
+        <div style="font-size:10px; color:var(--muted); margin-top:6px" data-i18n="fricTypeLbl">Tipo de Fricción (Cap. 5.4):</div>
+        <div class="pill-group">
+          <button class="pill-btn ftype-btn active" data-ftype="cog" data-i18n="ftCog">Cognitiva</button>
+          <button class="pill-btn ftype-btn" data-ftype="emo" data-i18n="ftEmo">Emocional</button>
+          <button class="pill-btn ftype-btn" data-ftype="bio" data-i18n="ftBio">Biológica</button>
+        </div>
+      </div>
     </div>
 
-    <canvas id="coreCanvas"></canvas>
+    <div id="l-oracle" class="tab-pane-l" style="display:none">
+      <div class="oracle-box">
+        <div class="oracle-tag">LÚMINA-KYBER · <span data-i18n="oracleSub">Espejo sin Distorsión</span></div>
+        <div id="lumina-msg">Tu propósito está a una coherencia del 42%.</div>
+        <button id="btn-touch-core" class="btn-fx" style="width:100%; margin-top:6px" data-i18n="btnTouchCore">Tocar Núcleo LÚMINA-KYBER</button>
+      </div>
+      <div class="card" style="margin-top:8px">
+        <div class="card-title" data-i18n="paradoxTitle">Paradoja MAE-Ω y Catalizador</div>
+        <div style="font-size:11px; color:var(--orange); font-weight:700; margin-bottom:3px" id="cat-name">Llave Rota</div>
+        <div style="font-size:10.5px; color:#e2e8f0; line-height:1.38" id="cat-paradox"></div>
+        <button id="btn-next-paradox" class="btn-accent" style="width:100%; margin-top:7px" data-i18n="btnNextParadox">Nueva Paradoja MAE-Ω</button>
+      </div>
+      <div class="card" style="margin-top:8px">
+        <div class="card-title" data-i18n="missionTitle">Misión Épica</div>
+        <div style="font-size:11px; font-weight:700; color:var(--cyan)" id="mission-name">El Diplomático Fantasma</div>
+        <div style="font-size:10.5px; color:#cbd5e1; margin-top:2px" id="mission-desc"></div>
+        <div style="display:grid; grid-template-columns:1fr 1fr; gap:5px; margin-top:7px">
+          <button id="btn-complete-act" class="btn-success" data-i18n="btnNobleFail">Fracaso Noble (+1)</button>
+          <button id="btn-empty-win" style="border:1px solid var(--muted)" data-i18n="btnEmptyWin">Victoria Vacía (0)</button>
+        </div>
+      </div>
+    </div>
 
-    <script>
-        const canvas = document.getElementById('coreCanvas');
-        const ctx = canvas.getContext('2d');
+    <div id="l-arch" class="tab-pane-l" style="display:none">
+      <div class="card">
+        <div class="card-title" data-i18n="stackTitle">Arquitectura Tecnológica (Cap. 7)</div>
+        <div class="arch-layer"><b>1. Frontend</b><span data-i18n="stackFE">React + TS + Three.js/WebGL + WebAudioAPI</span></div>
+        <div class="arch-layer" style="border-color:var(--accent)"><b>2. Backend IA</b><span data-i18n="stackBE">Python (TF/PyTorch) · OMNIS, MAE-Ω, SOMA</span></div>
+        <div class="arch-layer" style="border-color:var(--success)"><b>3. Firestore</b><span data-i18n="stackDB">Usuarios, Éxitos, Fricciones, Catalizadores</span></div>
+        <div class="arch-layer" style="border-color:var(--orange)"><b>4. Seguridad</b><span data-i18n="stackNet">REST + WebSockets · TLS 1.3 · MFA · 30d</span></div>
+      </div>
+      <div class="card" style="margin-top:8px">
+        <div class="card-title"><span data-i18n="prcPipeTitle">Flujo PRC 5 Pasos</span><button id="btn-run-prc" class="btn-fx" style="padding:2px 6px; font-size:9.5px" data-i18n="btnSimPrc">Simular</button></div>
+        <div class="prc-step" id="prc-s1"><span class="prc-num">1</span><span data-i18n="prcS1">INPUT: $SOCKET.send(CCC_QUERY)</span></div>
+        <div class="prc-step" id="prc-s2"><span class="prc-num">2</span><span data-i18n="prcS2">PROCESO: MAE-Ω calcula CCC</span></div>
+        <div class="prc-step" id="prc-s3"><span class="prc-num">3</span><span data-i18n="prcS3">OUTPUT: broadcast(PRC_Payload)</span></div>
+        <div class="prc-step" id="prc-s4"><span class="prc-num">4</span><span data-i18n="prcS4">RENDER: Simulador WebGL 3D</span></div>
+        <div class="prc-step" id="prc-s5"><span class="prc-num">5</span><span data-i18n="prcS5">SOMA: Estabilización MRS</span></div>
+      </div>
+    </div>
 
-        // DICCIONARIO MULTILENGUAJE EXPANDIDO
-        const dict = {
-            es: { sub: "AETHOS // ARQUITECTURA EXISTENCIAL PROTOCONECTADA", tel: "TELEMETRÍA EXISTENCIAL", ops: "MÉTRICAS DE RENDIMIENTO",
-                m_pat: "MÓDULO PATENTE", m_bio: "BIOMECÁNICA", m_phy: "FÍSICA MODULAR", m_ene: "ENERGÍA HÍBRIDA", m_swa: "IA DE ENJAMBRE", 
-                m_net: "RED TRANSACCIONAL", m_gri: "MALLA TOPOLÓGICA", m_sin: "SINGULARIDAD SOMA", m_ove: "SOBRECARGA NEURAL", btn_ar: "SIMULADOR DE REALIDAD AUMENTADA (AR PASSTHROUGH)",
-                q1: "INSPECCIÓN [Espejo sin Distancia]", q2: "PILOTAJE [Campo del Pavor]", q3: "REVELACIÓN [Oráculo Verdad]", q4: "ACTIVACIÓN [Narrativa]"
-            },
-            en: { sub: "AETHOS // PROTOCONNECTED EXISTENTIAL ARCHITECTURE", tel: "EXISTENTIAL TELEMETRY", ops: "PERFORMANCE METRICS",
-                m_pat: "PATENT MODULE", m_bio: "BIOMECHANICS", m_phy: "MODULAR PHYSICS", m_ene: "HYBRID ENERGY", m_swa: "SWARM AI", 
-                m_net: "TRANSACTIONAL NET", m_gri: "TOPOLOGICAL GRID", m_sin: "SOMA SINGULARITY", m_ove: "NEURAL OVERDRIVE", btn_ar: "AUGMENTED REALITY SIMULATOR (AR PASSTHROUGH)",
-                q1: "INSPECTION [No-Distance Mirror]", q2: "PILOTING [Field of Dread]", q3: "REVELATION [Oracle of Truth]", q4: "ACTIVATION [Narrative]"
-            },
-            zh: { sub: "AETHOS // 原生连接 Existential 架构", tel: "存在遥测系统", ops: "性能指标分析",
-                m_pat: "专利结构模块", m_bio: "生物力学", m_phy: "模块化物理", m_ene: "混合能源", m_swa: "群集人工智能", 
-                m_net: "交易网络价值", m_gri: "拓扑网格", m_sin: "SOMA 奇点", m_ove: "神经超载运行", btn_ar: "增强现实模拟器 (AR 透视)",
-                q1: "检查 [无距离反射镜]", q2: "领航 [恐惧场域控制]", q3: "启示 [应用真理神谕]", q4: "激活 [选择你的叙事]"
-            }
-        };
-        let lang = 'es';
+    <div id="l-eco" class="tab-pane-l" style="display:none">
+      <div class="card">
+        <div class="card-title" data-i18n="scenTitle">Escenarios Institucionales (Cap. 11)</div>
+        <button class="scen-btn" data-scen="ceo"><b data-i18n="scCeo">1. Coaching Ejecutivo (CEO)</b><span class="s-sub" data-i18n="scCeoSub">El Arquitecto Silencioso</span></button>
+        <button class="scen-btn" data-scen="hosp"><b data-i18n="scHosp">2. Hospitales y ONGs</b><span class="s-sub" data-i18n="scHospSub">La Guardiana Invisible</span></button>
+        <button class="scen-btn" data-scen="edu"><b data-i18n="scEdu">3. Universidades</b><span class="s-sub" data-i18n="scEduSub">El Explorador Silente</span></button>
+        <button class="scen-btn" data-scen="gov"><b data-i18n="scGov">4. Gobiernos</b><span class="s-sub" data-i18n="scGovSub">El Cartógrafo del Futuro</span></button>
+        <button class="scen-btn" data-scen="corp"><b data-i18n="scCorp">5. Bienestar Corporativo</b><span class="s-sub" data-i18n="scCorpSub">El Custodio del Valor</span></button>
+      </div>
+      <div class="card" style="margin-top:8px">
+        <div class="card-title" data-i18n="mktTitle">Marketplace y Nodos</div>
+        <div style="display:grid; grid-template-columns:1fr 1fr; gap:5px">
+          <button id="btn-buy-mentor" class="btn-accent" data-i18n="btnMentor">Mentoría (-1)</button>
+          <button id="btn-donate-node" class="btn-fx" data-i18n="btnDonate">Donar Nodo (-1)</button>
+        </div>
+      </div>
+    </div>
 
-        function translateSys(l) {
-            lang = l;
-            document.querySelectorAll('.btn-lang').forEach(b => b.classList.remove('active'));
-            event.target.classList.add('active');
-            document.getElementById('txt-subtitle').innerText = dict[l].sub;
-            document.getElementById('txt-telemetry').innerText = dict[l].tel;
-            document.getElementById('txt-ops').innerText = dict[l].ops;
-            document.getElementById('mod-patent').innerText = dict[l].m_pat;
-            document.getElementById('mod-bio').innerText = dict[l].m_bio;
-            document.getElementById('mod-phys').innerText = dict[l].m_phy;
-            document.getElementById('mod-energy').innerText = dict[l].m_ene;
-            document.getElementById('mod-swarm').innerText = dict[l].m_swa;
-            document.getElementById('mod-net').innerText = dict[l].m_net;
-            document.getElementById('mod-grid').innerText = dict[l].m_gri;
-            document.getElementById('mod-singularity').innerText = dict[l].m_sin;
-            document.getElementById('mod-overdrive').innerText = dict[l].m_ove;
-            document.getElementById('btn-ar').innerText = dict[l].btn_ar;
+    <div id="l-prc" class="tab-pane-l" style="display:none">
+      <div class="card"><div class="card-title" data-i18n="prcTitle">Payload PRC JSON</div><div class="json-box" id="prc-json"></div></div>
+      <div class="card" style="margin-top:8px"><div class="card-title" data-i18n="auditTitle">Auditoría de Actos</div><div id="audit-log" style="font-size:10px; color:#cbd5e1; line-height:1.45; max-height:160px; overflow-y:auto"></div></div>
+    </div>
+  </div>
+</aside>
+
+<!-- Right Simulator Controls HUD -->
+<aside class="hud-right" id="hud-right">
+  <div class="panel-tabs">
+    <button class="tab-r active" data-tab="r-sim" data-i18n="tabSim">Simuladores</button>
+    <button class="tab-r" data-tab="r-pilot" data-i18n="tabPilot">Pilotaje CCC</button>
+  </div>
+  <div class="panel-body">
+    <div id="r-sim" class="tab-pane-r">
+      <div class="card">
+        <div class="card-title" data-i18n="dynStateTitle">5 Estados Dinámicos del Núcleo</div>
+        <div style="display:grid; grid-template-columns:1fr 1fr; gap:5px">
+          <button class="state-btn" data-state="fragmentado" data-i18n="stFrag">Fragmentado</button>
+          <button class="state-btn active" data-state="activado" data-i18n="stAct">Activado</button>
+          <button class="state-btn" data-state="resonante" data-i18n="stRes">Resonante</button>
+          <button class="state-btn" data-state="luminico" data-i18n="stLum">Lumínico</button>
+          <button class="state-btn" data-state="trascendente" style="grid-column:span 2; border:1px solid var(--accent)" data-i18n="stTrans">Trascendente (Multiversal)</button>
+        </div>
+      </div>
+
+      <div class="card" style="margin-top:8px">
+        <div class="card-title" data-i18n="modulesTitle">Módulos de Simulación 3D</div>
+        <div class="toggle-row"><span data-i18n="togSwarm">IA de Enjambre (Nodos)</span><div class="switch on" id="sw-swarm"></div></div>
+        <div class="toggle-row"><span data-i18n="togPhysics">Física Modular Orbital</span><div class="switch on" id="sw-physics"></div></div>
+        <div class="toggle-row"><span data-i18n="togHybrid">Energía Híbrida (Ruta MRS)</span><div class="switch on" id="sw-hybrid"></div></div>
+        <div class="toggle-row"><span data-i18n="togShaders">Shaders Fresnel / Titanio</span><div class="switch on" id="sw-shaders"></div></div>
+        <div class="toggle-row"><span data-i18n="togCampus">Infraestructura Campus 3D</span><div class="switch on" id="sw-campus"></div></div>
+        <div class="toggle-row"><span data-i18n="togBioWave">Biocampo Cardíaco (HRV)</span><div class="switch on" id="sw-biowave"></div></div>
+        <div class="toggle-row"><span data-i18n="togMultiverse">Escalamiento Multiversal</span><div class="switch" id="sw-multiverse"></div></div>
+        <div class="toggle-row"><span data-i18n="togStress">Stress Test Latencia PRC</span><div class="switch" id="sw-stress"></div></div>
+      </div>
+
+      <div class="card" style="margin-top:8px">
+        <div class="card-title" data-i18n="physTitle">Parámetros de Física y Frecuencia</div>
+        <div class="slider-row"><div class="slider-head"><span data-i18n="slOrbit">Velocidad Espiral</span><span id="out-speed">1.0x</span></div><input type="range" id="in-speed" min="0" max="3" step="0.1" value="1.0"></div>
+        <div class="slider-row"><div class="slider-head"><span data-i18n="slFreq">Frecuencia SOMA</span><span id="out-freq">528 Hz</span></div><input type="range" id="in-freq" min="396" max="741" step="1" value="528"></div>
+        <div class="slider-row"><div class="slider-head"><span data-i18n="slSwarmCount">Nodos Enjambre IA</span><span id="out-swarm">18</span></div><input type="range" id="in-swarm" min="4" max="32" step="1" value="18"></div>
+      </div>
+    </div>
+
+    <div id="r-pilot" class="tab-pane-r" style="display:none">
+      <div class="card">
+        <div class="card-title" data-i18n="simVibTitle">Simulador Consecuencias Vibracionales</div>
+        <button class="decision-btn" id="btn-opt-a"><div><div style="font-weight:700; color:var(--cyan)" data-i18n="optATitle">Opción A: Evasión</div><div style="font-size:9.5px; color:var(--muted)" data-i18n="optARisk">Atrofia Existencial</div></div><span style="font-weight:800; color:var(--cyan)">0.45</span></button>
+        <button class="decision-btn opt-b" id="btn-opt-b"><div><div style="font-weight:700; color:var(--orange)" data-i18n="optBTitle">Opción B: Resonante</div><div style="font-size:9.5px; color:var(--muted)" data-i18n="optBRisk">Renacimiento</div></div><span style="font-weight:800; color:var(--orange)">0.85</span></button>
+      </div>
+      <div class="card" style="margin-top:8px">
+        <div class="card-title" data-i18n="somaTitle">Escudo SOMA-AETHOS (MRS)</div>
+        <div style="font-size:10.5px; color:#cbd5e1; line-height:1.4" id="soma-status"></div>
+        <button id="btn-pulse-soma" class="btn-orange" style="width:100%; margin-top:7px" data-i18n="btnPulseSoma">Emitir Pulso SOMA</button>
+      </div>
+    </div>
+  </div>
+</aside>
+
+<!-- Guided Tour Card -->
+<section class="tour-card" id="tour-card">
+  <div class="tour-head">
+    <span class="tour-step-tag" id="tour-tag">1 / 6</span>
+    <button id="btn-tour-close" style="padding:2px 6px; font-size:11px; color:var(--muted)">✕</button>
+  </div>
+  <div class="tour-title" id="tour-title"></div>
+  <div class="tour-body" id="tour-body"></div>
+  <div class="tour-io">
+    <div class="tour-io-box"><b data-i18n="tIn">Entrada</b><span id="tour-in"></span></div>
+    <div class="tour-io-box"><b data-i18n="tProc">Proceso</b><span id="tour-proc"></span></div>
+    <div class="tour-io-box"><b data-i18n="tOut">Resultado</b><span id="tour-out"></span></div>
+  </div>
+  <div class="tour-nav">
+    <button id="btn-tour-prev" class="btn-fx" data-i18n="btnPrev">← Anterior</button>
+    <button id="btn-tour-next" class="btn-orange" data-i18n="btnNext">Siguiente →</button>
+  </div>
+</section>
+
+<!-- Bottom Operational Modes Dock -->
+<nav class="bottom-dock">
+  <button class="mode-btn active" data-mode="overview" data-i18n="modeOverview">Campus + Ciclo</button>
+  <div class="dock-sep"></div>
+  <button class="mode-btn" data-mode="inspeccion" data-i18n="modeInsp">I. Inspección</button>
+  <button class="mode-btn" data-mode="revelacion" data-i18n="modeRev">II. Revelación</button>
+  <button class="mode-btn" data-mode="activacion" data-i18n="modeAct">III. Activación</button>
+  <button class="mode-btn" data-mode="pilotaje" data-i18n="modePil">IV. Pilotaje</button>
+  <div class="dock-sep"></div>
+  <button class="mode-btn" data-mode="core" data-i18n="modeCore">LÚMINA-KYBER</button>
+  <button id="btn-reset-cam" data-i18n="btnResetCam">Reiniciar</button>
+</nav>
+
+<div id="toast"></div>
+
+<script>
+(() => {
+  'use strict';
+
+  const I18N = {
+    es: {
+      appTitle: "AETHOS 3D", btnTour: "Guía", btnZen: "Vista 3D Pura", btnScope: "Osciloscopio",
+      btnHudLeft: "Telemetría", btnHudRight: "Simulador", btnLabels: "Etiquetas",
+      btnAudioOff: "528 Hz: OFF", btnAudioOn: "528 Hz: ON",
+      scopeTitle: "Osciloscopio HRV + Onda SOMA-AETHOS",
+      tabMetrics: "Métricas", tabOracle: "Núcleo IA", tabArch: "Arquitec.", tabEco: "Escenarios", tabPrc: "PRC",
+      tabSim: "Simuladores", tabPilot: "Pilotaje CCC",
+      coherenceTitle: "Coeficiente de Coherencia", lblCC: "C.C. Actual", lblCCC: "CCC Proyect.", lblExitos: "Éxitos", lblProgress: "Progreso",
+      bioTitle: "Biomecánica y Biofeedback (OMNIS)", slIntention: "Intención", slEmotion: "Emoción", slBiology: "Biología (HRV)", slFriction: "Fricción",
+      fricTypeLbl: "Tipo de Fricción (Cap. 5.4):", ftCog: "Cognitiva", ftEmo: "Emocional", ftBio: "Biológica",
+      oracleSub: "Espejo sin Distorsión", btnTouchCore: "Tocar Núcleo LÚMINA-KYBER",
+      paradoxTitle: "Paradoja MAE-Ω y Catalizador", btnNextParadox: "Nueva Paradoja MAE-Ω",
+      missionTitle: "Misión Épica", btnNobleFail: "Fracaso Noble (+1)", btnEmptyWin: "Victoria Vacía (0)",
+      stackTitle: "Arquitectura Tecnológica (Cap. 7)",
+      stackFE: "React + TS + Three.js/WebGL + WebAudioAPI", stackBE: "Python (TF/PyTorch) · OMNIS, MAE-Ω, SOMA",
+      stackDB: "Usuarios, Éxitos, Fricciones, Catalizadores", stackNet: "REST + WebSockets · TLS 1.3 · MFA · 30d",
+      prcPipeTitle: "Flujo PRC 5 Pasos", btnSimPrc: "Simular",
+      prcS1: "INPUT: $SOCKET.send(CCC_QUERY)", prcS2: "PROCESO: MAE-Ω calcula CCC",
+      prcS3: "OUTPUT: broadcast(PRC_Payload)", prcS4: "RENDER: Simulador WebGL 3D", prcS5: "SOMA: Estabilización MRS",
+      scenTitle: "Escenarios Institucionales (Cap. 11)",
+      scCeo: "1. Coaching Ejecutivo (CEO)", scCeoSub: "El Arquitecto Silencioso",
+      scHosp: "2. Hospitales y ONGs", scHospSub: "La Guardiana Invisible",
+      scEdu: "3. Universidades", scEduSub: "El Explorador Silente",
+      scGov: "4. Gobiernos", scGovSub: "El Cartógrafo del Futuro",
+      scCorp: "5. Bienestar Corporativo", scCorpSub: "El Custodio del Valor",
+      mktTitle: "Marketplace y Nodos", btnMentor: "Mentoría (-1)", btnDonate: "Donar Nodo (-1)",
+      prcTitle: "Payload PRC JSON", auditTitle: "Auditoría de Actos",
+      dynStateTitle: "5 Estados Dinámicos del Núcleo",
+      stFrag: "Fragmentado", stAct: "Activado", stRes: "Resonante", stLum: "Lumínico", stTrans: "Trascendente (Multiversal)",
+      modulesTitle: "Módulos de Simulación 3D",
+      togSwarm: "IA de Enjambre (Nodos)", togPhysics: "Física Modular Orbital", togHybrid: "Energía Híbrida (Ruta MRS)",
+      togShaders: "Shaders Fresnel / Titanio", togCampus: "Infraestructura Campus 3D",
+      togBioWave: "Biocampo Cardíaco (HRV)", togMultiverse: "Escalamiento Multiversal", togStress: "Stress Test Latencia PRC",
+      physTitle: "Parámetros de Física y Frecuencia", slOrbit: "Velocidad Espiral", slFreq: "Frecuencia SOMA", slSwarmCount: "Nodos Enjambre IA",
+      simVibTitle: "Simulador Consecuencias Vibracionales", optATitle: "Opción A: Evasión", optARisk: "Atrofia Existencial",
+      optBTitle: "Opción B: Resonante", optBRisk: "Renacimiento",
+      somaTitle: "Escudo SOMA-AETHOS (MRS)", somaStatus: "Ruta MRS Activa: WebAudioAPI + WebGL a {f} Hz. Latencia < 20 ms.",
+      btnPulseSoma: "Emitir Pulso SOMA",
+      modeOverview: "Campus + Ciclo", modeInsp: "I. Inspección", modeRev: "II. Revelación", modeAct: "III. Activación", modePil: "IV. Pilotaje", modeCore: "LÚMINA-KYBER", btnResetCam: "Reiniciar",
+      tIn: "Entrada", tProc: "Proceso", tOut: "Resultado", btnPrev: "← Anterior", btnNext: "Siguiente →",
+      lblCore: "LÚMINA-KYBER", lblCoreSub: "Espejo sin Distorsión",
+      lblP1: "I. INSPECCIÓN", lblP1Sub: "Avatar · OMNIS",
+      lblP2: "II. REVELACIÓN", lblP2Sub: "Portal · MAE-Ω",
+      lblP3: "III. ACTIVACIÓN", lblP3Sub: "Espada y Éxitos",
+      lblP4: "IV. PILOTAJE", lblP4Sub: "Escudo SOMA",
+      lblB1: "LAB. OMNIS", lblB1Sub: "Biofeedback",
+      lblB2: "CENTRO MAE-Ω", lblB2Sub: "IA Ética",
+      lblB3: "ALA SOMA", lblB3Sub: "Hospital / ONG",
+      lblB4: "HUB B2B / GOB", lblB4Sub: "Universidad / Corp",
+      lblPark: "PARQUEO", lblParkSub: "Escala Humana",
+      toastOptA: "Opción A (CCC 0.45): Fricción incrementada.",
+      toastOptB: "Opción B (CCC 0.85): ¡Renacimiento! +1 Éxito.",
+      toastAct: "Fracaso Noble registrado (+1 Éxito).",
+      toastEmptyWin: "Victoria Vacía: 0 Éxitos, +Fricción.",
+      toastSoma: "Pulso SOMA emitido a {f} Hz (MRS).",
+      toastMentor: "Mentoría desbloqueada (-1 Éxito).",
+      toastDonate: "1 Éxito donado al Enjambre.",
+      toastNoExito: "Necesitas al menos 1 Éxito.",
+      luminaMessages: {
+        fragmentado: "Coherencia al {pct}%. Saboteas tu propósito por miedo a perder control.",
+        activado: "Coherencia al {pct}%. Luchas en el futuro del que tu cuerpo huye.",
+        resonante: "Coherencia emergente ({pct}%). Sostén el coraje en la decisión.",
+        luminico: "Autenticidad operativa ({pct}%). Intención, emoción y biología alineadas.",
+        trascendente: "Estado Trascendente ({pct}%). Tu nodo irradia coherencia multiversal al campus."
+      },
+      paradoxes: [
+        { cat: "Llave Rota", q: "\"¿Qué proyecto hermoso saboteas por miedo a descubrir tu poder?\"", m: "El Diplomático Fantasma", md: "Confrontar una verdad evitada por años." },
+        { cat: "Espejo Quebrado", q: "\"¿Qué parte de ti no quieres ver porque ya la reconociste?\"", m: "El Guardián del Umbral", md: "Aceptar la contradicción interna." },
+        { cat: "Mapa sin Destino", q: "\"¿Qué camino recorres solo para evitar detenerte?\"", m: "El Cartógrafo del Futuro", md: "Rediseñar tu propósito operativo." },
+        { cat: "Brújula sin Norte", q: "\"¿Qué propósito sostienes por miedo a soltarlo?\"", m: "La Guardiana Invisible", md: "Soltar metas vacías para activar coraje." }
+      ],
+      tourSteps: [
+        { mode: 'core', tag: '1 / 6 · NÚCLEO', title: 'AETHOS y LÚMINA-KYBER', body: 'Convierte el coraje en sistema, métrica y motor para superar la parálisis moderna.', i: 'Intención + Biología', p: 'LÚMINA-KYBER', o: 'Confrontación ética' },
+        { mode: 'inspeccion', tag: '2 / 6 · INSPECCIÓN', title: 'OMNIS y Avatar de Resonancia', body: 'Mide HRV, voz y microexpresiones para detectar Zonas de Fricción.', i: 'HRV, Voz, Intención', p: 'IA OMNIS', o: 'C.C. + Fricción' },
+        { mode: 'revelacion', tag: '3 / 6 · REVELACIÓN', title: 'MAE-Ω y Catalizadores', body: 'Genera paradojas disruptivas y objetos simbólicos como la Llave Rota.', i: 'C.C. + Fricción', p: 'Antítesis MAE-Ω', o: 'Paradoja + Catalizador' },
+        { mode: 'activacion', tag: '4 / 6 · ACTIVACIÓN', title: 'Economía del Coraje (Éxitos)', body: 'El Fracaso Noble genera 1 Éxito intercambiable en mentorías o nodos.', i: 'Acto Auténtico', p: 'Validación Ética', o: '+1 Éxito' },
+        { mode: 'pilotaje', tag: '5 / 6 · PILOTAJE', title: 'Simulador CCC y Escudo SOMA', body: 'Proyecta Atrofia (0.45) vs Renacimiento (0.85) con pulso 528 Hz Ruta MRS.', i: 'Opciones A/B + PRC', p: 'Sync < 20 ms', o: 'Decisión Resonante' },
+        { mode: 'overview', tag: '6 / 6 · CAMPUS', title: 'Expansión Multiversal e IA', body: 'Campus institucional conectado mediante Nodos de Enjambre.', i: 'Nodos + Campus', p: 'Red de Enjambre', o: 'Evolución en Espiral' }
+      ]
+    },
+    en: {
+      appTitle: "AETHOS 3D", btnTour: "Guide", btnZen: "Pure 3D View", btnScope: "Oscilloscope",
+      btnHudLeft: "Telemetry", btnHudRight: "Simulator", btnLabels: "Labels",
+      btnAudioOff: "528 Hz: OFF", btnAudioOn: "528 Hz: ON",
+      scopeTitle: "HRV + SOMA-AETHOS Waveform Scope",
+      tabMetrics: "Metrics", tabOracle: "AI Core", tabArch: "Architec.", tabEco: "Scenarios", tabPrc: "PRC",
+      tabSim: "Simulators", tabPilot: "CCC Pilot",
+      coherenceTitle: "Coherence Coefficient", lblCC: "Current C.C.", lblCCC: "Proj. CCC", lblExitos: "Éxitos", lblProgress: "Progress",
+      bioTitle: "Biomechanics & Biofeedback (OMNIS)", slIntention: "Intention", slEmotion: "Emotion", slBiology: "Biology (HRV)", slFriction: "Friction",
+      fricTypeLbl: "Friction Type (Ch. 5.4):", ftCog: "Cognitive", ftEmo: "Emotional", ftBio: "Biological",
+      oracleSub: "Undistorted Mirror", btnTouchCore: "Touch LUMINA-KYBER Core",
+      paradoxTitle: "MAE-Ω Paradox & Catalyst", btnNextParadox: "New MAE-Ω Paradox",
+      missionTitle: "Epic Mission", btnNobleFail: "Noble Failure (+1)", btnEmptyWin: "Empty Victory (0)",
+      stackTitle: "Tech Architecture (Ch. 7)",
+      stackFE: "React + TS + Three.js/WebGL + WebAudioAPI", stackBE: "Python (TF/PyTorch) · OMNIS, MAE-Ω, SOMA",
+      stackDB: "Users, Éxitos, Frictions, Catalysts", stackNet: "REST + WebSockets · TLS 1.3 · MFA · 30d",
+      prcPipeTitle: "5-Step PRC Flow", btnSimPrc: "Simulate",
+      prcS1: "INPUT: $SOCKET.send(CCC_QUERY)", prcS2: "PROCESS: MAE-Ω computes CCC",
+      prcS3: "OUTPUT: broadcast(PRC_Payload)", prcS4: "RENDER: 3D WebGL Simulator", prcS5: "SOMA: MRS Stabilization",
+      scenTitle: "Institutional Scenarios (Ch. 11)",
+      scCeo: "1. Executive Coaching (CEO)", scCeoSub: "The Silent Architect",
+      scHosp: "2. Hospitals & NGOs", scHospSub: "The Invisible Guardian",
+      scEdu: "3. Universities", scEduSub: "The Silent Explorer",
+      scGov: "4. Governments", scGovSub: "Cartographer of Future",
+      scCorp: "5. Corporate Wellness", scCorpSub: "Custodian of Value",
+      mktTitle: "Marketplace & Nodes", btnMentor: "Mentorship (-1)", btnDonate: "Donate Node (-1)",
+      prcTitle: "PRC JSON Payload", auditTitle: "Verified Acts Log",
+      dynStateTitle: "5 Dynamic Core States",
+      stFrag: "Fragmented", stAct: "Activated", stRes: "Resonant", stLum: "Luminous", stTrans: "Transcendent (Multiversal)",
+      modulesTitle: "3D Simulation Modules",
+      togSwarm: "Swarm AI (Nodes)", togPhysics: "Modular Orbital Physics", togHybrid: "Hybrid Energy (MRS Route)",
+      togShaders: "Fresnel / Titanium Shaders", togCampus: "3D Campus Infrastructure",
+      togBioWave: "Cardiac Biofield (HRV)", togMultiverse: "Multiversal Scaling", togStress: "PRC Latency Stress Test",
+      physTitle: "Physics & Frequency Parameters", slOrbit: "Spiral Speed", slFreq: "SOMA Frequency", slSwarmCount: "AI Swarm Nodes",
+      simVibTitle: "Vibrational Consequence Simulator", optATitle: "Option A: Evasion", optARisk: "Existential Atrophy",
+      optBTitle: "Option B: Resonant", optBRisk: "Rebirth",
+      somaTitle: "SOMA-AETHOS Shield (MRS)", somaStatus: "MRS Route Active: WebAudioAPI + WebGL at {f} Hz. Latency < 20 ms.",
+      btnPulseSoma: "Emit SOMA Pulse",
+      modeOverview: "Campus + Cycle", modeInsp: "I. Inspection", modeRev: "II. Revelation", modeAct: "III. Activation", modePil: "IV. Piloting", modeCore: "LUMINA-KYBER", btnResetCam: "Reset",
+      tIn: "Input", tProc: "Process", tOut: "Output", btnPrev: "← Previous", btnNext: "Next →",
+      lblCore: "LUMINA-KYBER", lblCoreSub: "Undistorted Mirror",
+      lblP1: "I. INSPECTION", lblP1Sub: "Avatar · OMNIS",
+      lblP2: "II. REVELATION", lblP2Sub: "Portal · MAE-Ω",
+      lblP3: "III. ACTIVATION", lblP3Sub: "Sword & Éxitos",
+      lblP4: "IV. PILOTING", lblP4Sub: "SOMA Shield",
+      lblB1: "OMNIS LAB", lblB1Sub: "Biofeedback",
+      lblB2: "MAE-Ω CENTER", lblB2Sub: "Ethical AI",
+      lblB3: "SOMA WING", lblB3Sub: "Hospital / NGO",
+      lblB4: "B2B / GOV HUB", lblB4Sub: "Univ / Corp",
+      lblPark: "PARKING", lblParkSub: "Human Scale",
+      toastOptA: "Option A (CCC 0.45): Friction increased.",
+      toastOptB: "Option B (CCC 0.85): Rebirth! +1 Éxito.",
+      toastAct: "Noble Failure logged (+1 Éxito).",
+      toastEmptyWin: "Empty Victory: 0 Éxitos, +Friction.",
+      toastSoma: "SOMA pulse emitted at {f} Hz (MRS).",
+      toastMentor: "Mentorship unlocked (-1 Éxito).",
+      toastDonate: "1 Éxito donated to Swarm.",
+      toastNoExito: "Need at least 1 Éxito.",
+      luminaMessages: {
+        fragmentado: "Coherence at {pct}%. Sabotaging purpose out of fear.",
+        activado: "Coherence at {pct}%. Fighting in a future your body flees.",
+        resonante: "Emerging coherence ({pct}%). Hold courage in choice.",
+        luminico: "Operational authenticity ({pct}%). Intention & biology aligned.",
+        trascendente: "Transcendent State ({pct}%). Your node radiates multiversal coherence."
+      },
+      paradoxes: [
+        { cat: "Broken Key", q: "\"What beautiful project do you sabotage fearing your own power?\"", m: "The Phantom Diplomat", md: "Confront a truth avoided for years." },
+        { cat: "Shattered Mirror", q: "\"What part of yourself do you refuse to see?\"", m: "Threshold Guardian", md: "Accept internal contradiction." },
+        { cat: "Map Without Dest.", q: "\"What path do you walk just to avoid stopping?\"", m: "Future Cartographer", md: "Redesign operational purpose." },
+        { cat: "Northless Compass", q: "\"What purpose do you hold out of fear of letting go?\"", m: "Invisible Guardian", md: "Release empty goals." }
+      ],
+      tourSteps: [
+        { mode: 'core', tag: '1 / 6 · CORE', title: 'AETHOS & LUMINA-KYBER', body: 'Turns courage into system, metric, and engine.', i: 'Intention + Bio', p: 'LUMINA-KYBER', o: 'Ethical confrontation' },
+        { mode: 'inspeccion', tag: '2 / 6 · INSPECTION', title: 'OMNIS & Resonance Avatar', body: 'Measures HRV, voice, and microexpressions to map Friction.', i: 'HRV, Voice, Intent', p: 'OMNIS AI', o: 'C.C. + Friction' },
+        { mode: 'revelacion', tag: '3 / 6 · REVELATION', title: 'MAE-Ω & Catalysts', body: 'Generates disruptive paradoxes and symbolic catalysts.', i: 'C.C. + Friction', p: 'MAE-Ω Antithesis', o: 'Paradox + Catalyst' },
+        { mode: 'activacion', tag: '4 / 6 · ACTIVATION', title: 'Courage Economy (Éxitos)', body: 'Noble Failure earns 1 Éxito for mentorships or nodes.', i: 'Authentic Act', p: 'Ethical Check', o: '+1 Éxito' },
+        { mode: 'pilotaje', tag: '5 / 6 · PILOTING', title: 'CCC Simulator & SOMA Shield', body: 'Projects Atrophy (0.45) vs Rebirth (0.85) with 528 Hz MRS pulse.', i: 'Options A/B + PRC', p: 'Sync < 20 ms', o: 'Resonant Choice' },
+        { mode: 'overview', tag: '6 / 6 · CAMPUS', title: 'Multiversal Scaling', body: 'Institutional campus connected via Swarm AI Nodes.', i: 'Nodes + Campus', p: 'Swarm Network', o: 'Spiral Evolution' }
+      ]
+    },
+    zh: {
+      appTitle: "AETHOS 3D", btnTour: "导览", btnZen: "纯净3D视图", btnScope: "示波器",
+      btnHudLeft: "遥测", btnHudRight: "模拟器", btnLabels: "标签",
+      btnAudioOff: "528 Hz: 关", btnAudioOn: "528 Hz: 开",
+      scopeTitle: "HRV + SOMA-AETHOS 波形示波器",
+      tabMetrics: "指标", tabOracle: "AI核心", tabArch: "架构", tabEco: "场景", tabPrc: "PRC",
+      tabSim: "模拟器", tabPilot: "CCC领航",
+      coherenceTitle: "一致性系数", lblCC: "当前 C.C.", lblCCC: "预测 CCC", lblExitos: "勇气币", lblProgress: "进化指数",
+      bioTitle: "生物力学与生物反馈 (OMNIS)", slIntention: "意图", slEmotion: "情绪", slBiology: "生理 (HRV)", slFriction: "摩擦",
+      fricTypeLbl: "摩擦类型 (第5.4章):", ftCog: "认知", ftEmo: "情绪", ftBio: "生理",
+      oracleSub: "无失真之镜", btnTouchCore: "触碰 LÚMINA-KYBER 核心",
+      paradoxTitle: "MAE-Ω 悖论与催化剂", btnNextParadox: "生成新悖论",
+      missionTitle: "史诗任务", btnNobleFail: "高贵失败 (+1)", btnEmptyWin: "空洞胜利 (0)",
+      stackTitle: "技术架构 (第7章)",
+      stackFE: "React + TS + Three.js/WebGL + WebAudioAPI", stackBE: "Python (TF/PyTorch) · OMNIS, MAE-Ω, SOMA",
+      stackDB: "用户、勇气币、摩擦、催化剂", stackNet: "REST + WebSockets · TLS 1.3 · MFA · 30天",
+      prcPipeTitle: "5步 PRC 流程", btnSimPrc: "模拟",
+      prcS1: "输入: $SOCKET.send(CCC_QUERY)", prcS2: "处理: MAE-Ω 计算 CCC",
+      prcS3: "输出: broadcast(PRC_Payload)", prcS4: "渲染: 3D WebGL 模拟器", prcS5: "稳定: SOMA MRS 路径",
+      scenTitle: "机构场景 (第11章)",
+      scCeo: "1. 高管教练 (CEO)", scCeoSub: "沉默的建筑师",
+      scHosp: "2. 医院与 NGO", scHospSub: "隐形守护者",
+      scEdu: "3. 高校与中学", scEduSub: "沉默探索者",
+      scGov: "4. 政府政策", scGovSub: "未来制图师",
+      scCorp: "5. 企业福祉", scCorpSub: "价值守护者",
+      mktTitle: "导师市场与节点", btnMentor: "导师 (-1)", btnDonate: "捐赠节点 (-1)",
+      prcTitle: "PRC JSON 数据", auditTitle: "行动审计日志",
+      dynStateTitle: "核心5种动态状态",
+      stFrag: "碎片化", stAct: "已激活", stRes: "共振态", stLum: "光耀态", stTrans: "超越态 (多元宇宙)",
+      modulesTitle: "3D 模拟模块",
+      togSwarm: "群智 AI 节点", togPhysics: "模块化轨道物理", togHybrid: "混合能量 (MRS)",
+      togShaders: "菲涅尔/钛金属着色器", togCampus: "3D 园区建筑",
+      togBioWave: "心脏生物场 (HRV)", togMultiverse: "多元宇宙扩展", togStress: "PRC 延迟压力测试",
+      physTitle: "物理与频率参数", slOrbit: "螺旋速度", slFreq: "SOMA 频率", slSwarmCount: "群智节点数",
+      simVibTitle: "振动后果模拟器", optATitle: "选项 A：逃避", optARisk: "存在性萎缩",
+      optBTitle: "选项 B：共振", optBRisk: "重生蜕变",
+      somaTitle: "SOMA-AETHOS 护盾 (MRS)", somaStatus: "MRS 路径激活：WebAudioAPI + WebGL {f} Hz，延迟 < 20 ms。",
+      btnPulseSoma: "发射 SOMA 脉冲",
+      modeOverview: "园区 + 循环", modeInsp: "I. 审视", modeRev: "II. 揭示", modeAct: "III. 激活", modePil: "IV. 领航", modeCore: "LÚMINA-KYBER", btnResetCam: "重置",
+      tIn: "输入", tProc: "处理", tOut: "结果", btnPrev: "← 上一步", btnNext: "下一步 →",
+      lblCore: "LÚMINA-KYBER", lblCoreSub: "无失真之镜",
+      lblP1: "I. 审视", lblP1Sub: "化身 · OMNIS",
+      lblP2: "II. 揭示", lblP2Sub: "传送门 · MAE-Ω",
+      lblP3: "III. 激活", lblP3Sub: "史诗之剑",
+      lblP4: "IV. 领航", lblP4Sub: "SOMA 护盾",
+      lblB1: "OMNIS 实验室", lblB1Sub: "生物反馈",
+      lblB2: "MAE-Ω 中心", lblB2Sub: "伦理 AI",
+      lblB3: "SOMA 翼楼", lblB3Sub: "医院/NGO",
+      lblB4: "机构枢纽", lblB4Sub: "高校/政府/企业",
+      lblPark: "停车场", lblParkSub: "人体尺度",
+      toastOptA: "选项 A (CCC 0.45)：摩擦增加。",
+      toastOptB: "选项 B (CCC 0.85)：重生！+1 勇气币。",
+      toastAct: "高贵失败已记录 (+1 勇气币)。",
+      toastEmptyWin: "空洞胜利：0 勇气币，摩擦增加。",
+      toastSoma: "SOMA 脉冲已在 {f} Hz 发射 (MRS)。",
+      toastMentor: "导师已解锁 (-1 勇气币)。",
+      toastDonate: "已向群智网络捐赠 1 勇气币。",
+      toastNoExito: "至少需要 1 勇气币。",
+      luminaMessages: {
+        fragmentado: "一致性 {pct}%。因恐惧失控而自我破坏。",
+        activado: "一致性 {pct}%。在身体逃避的未来中挣扎。",
+        resonante: "一致性涌现 ({pct}%)。保持决断勇气。",
+        luminico: "运作级真实性 ({pct}%)。意图与生理对齐。",
+        trascendente: "超越态 ({pct}%)。你的节点向园区辐射多元宇宙共振。"
+      },
+      paradoxes: [
+        { cat: "断匙", q: "“你因害怕自身力量而破坏了哪个美好项目？”", m: "幽灵外交官", md: "直面回避多年的真相。" },
+        { cat: "碎镜", q: "“你拒绝看到自己的哪一部分？”", m: "门槛守护者", md: "接纳内在矛盾。" },
+        { cat: "无终点地图", q: "“你走哪条路只为避免停下？”", m: "未来制图师", md: "重塑运作目标。" },
+        { cat: "无北极指南针", q: "“你因害怕放手而紧握什么目标？”", m: "隐形守护者", md: "放下空洞目标。" }
+      ],
+      tourSteps: [
+        { mode: 'core', tag: '1 / 6 · 核心', title: 'AETHOS 与 LÚMINA-KYBER', body: '将勇气转化为系统、指标与引擎。', i: '意图+生理', p: 'LÚMINA-KYBER', o: '伦理直面' },
+        { mode: 'inspeccion', tag: '2 / 6 · 审视', title: 'OMNIS 与共振化身', body: '检测 HRV、语音与微表情以绘制摩擦。', i: 'HRV, 语音', p: 'OMNIS AI', o: 'C.C. + 摩擦' },
+        { mode: 'revelacion', tag: '3 / 6 · 揭示', title: 'MAE-Ω 与催化剂', body: '生成颠覆性悖论与象征性催化剂。', i: 'C.C. + 摩擦', p: 'MAE-Ω', o: '悖论+催化剂' },
+        { mode: 'activacion', tag: '4 / 6 · 激活', title: '勇气经济 (Éxitos)', body: '高贵失败赚取 1 勇气币。', i: '真实行动', p: '伦理验证', o: '+1 勇气币' },
+        { mode: 'pilotaje', tag: '5 / 6 · 领航', title: 'CCC 与 SOMA 护盾', body: '对比萎缩 (0.45) 与重生 (0.85)，同步 528 Hz。', i: '选项 + PRC', p: '同步 < 20 ms', o: '共振决策' },
+        { mode: 'overview', tag: '6 / 6 · 园区', title: '多元宇宙扩展', body: '通过群智 AI 节点连接机构园区。', i: '节点+园区', p: '群智网络', o: '螺旋进化' }
+      ]
+    }
+  };
+
+  const state = {
+    lang: 'es',
+    intention: 0.82, emotion: 0.55, biology: 0.54, friction: 0.58,
+    frictionType: 'cog', cc: 0.42, cccProjected: 0.85, exitos: 3,
+    dynState: 'activado', mode: 'overview', paradoxIdx: 0,
+    swarmOn: true, physicsOn: true, hybridOn: true, shadersOn: true, campusOn: true,
+    bioWaveOn: true, multiverseOn: false, stressTestOn: false,
+    labelsOn: true, scopeOn: false, zenMode: false,
+    spiralSpeed: 1.0, somaFreq: 528, swarmCount: 18,
+    audioOn: false, somaPulseTime: -10,
+    tourOpen: false, tourStep: 0, auditLog: []
+  };
+
+  let audioCtx = null, osc = null, gainNode = null;
+  function toggleAudio(forceState) {
+    const next = typeof forceState === 'boolean' ? forceState : !state.audioOn;
+    if (next) {
+      try {
+        if (!audioCtx) audioCtx = new (window.AudioContext || window.webkitAudioContext)();
+        if (audioCtx.state === 'suspended') audioCtx.resume();
+        if (!osc) {
+          osc = audioCtx.createOscillator();
+          gainNode = audioCtx.createGain();
+          osc.type = 'sine';
+          osc.frequency.value = state.somaFreq;
+          gainNode.gain.value = 0.04;
+          osc.connect(gainNode);
+          gainNode.connect(audioCtx.destination);
+          osc.start();
         }
+        state.audioOn = true;
+      } catch (e) { state.audioOn = false; }
+    } else {
+      if (osc) { try { osc.stop(); osc.disconnect(); } catch(e){} osc = null; }
+      state.audioOn = false;
+    }
+    updateAudioBtn();
+  }
+  function updateAudioFreq() { if (osc && audioCtx) osc.frequency.setTargetAtTime(state.somaFreq, audioCtx.currentTime, 0.05); }
+  function triggerSomaPulse(silent = false) {
+    state.somaPulseTime = performance.now() * 0.001;
+    if (!state.audioOn) toggleAudio(true);
+    if (gainNode && audioCtx) {
+      gainNode.gain.cancelScheduledValues(audioCtx.currentTime);
+      gainNode.gain.setValueAtTime(0.09, audioCtx.currentTime);
+      gainNode.gain.exponentialRampToValueAtTime(0.035, audioCtx.currentTime + 1.5);
+    }
+    if (!silent) showToast(I18N[state.lang].toastSoma.replace('{f}', state.somaFreq));
+  }
 
-        // ESTADOS DE SIMULACIÓN
-        let mods = { patent: true, bio: false, phys: false, energy: false, swarm: false, net: false, grid: false, singularity: false, overdrive: false, ar: false };
-        function toggleMod(id) {
-            mods[id] = !mods[id];
-            document.getElementById('mod-' + id).classList.toggle('active', mods[id]);
+  const canvas = document.getElementById('gl-canvas');
+  const gl = canvas.getContext('webgl2', { antialias: true, alpha: false }) || canvas.getContext('webgl', { antialias: true, alpha: false });
+  function resizeCanvas() {
+    const dpr = Math.min(window.devicePixelRatio || 1, 2);
+    canvas.width = Math.floor(window.innerWidth * dpr);
+    canvas.height = Math.floor(window.innerHeight * dpr);
+    if (gl) gl.viewport(0, 0, canvas.width, canvas.height);
+  }
+  window.addEventListener('resize', resizeCanvas);
+  resizeCanvas();
+
+  const Mat4 = {
+    perspective(fovRad, aspect, near, far) {
+      const f = 1.0 / Math.tan(fovRad / 2), nf = 1 / (near - far);
+      return new Float32Array([f/aspect,0,0,0, 0,f,0,0, 0,0,(far+near)*nf,-1, 0,0,2*far*near*nf,0]);
+    },
+    lookAt(eye, center, up) {
+      let zx = eye[0]-center[0], zy = eye[1]-center[1], zz = eye[2]-center[2];
+      let len = Math.hypot(zx, zy, zz) || 1; zx/=len; zy/=len; zz/=len;
+      let xx = up[1]*zz - up[2]*zy, xy = up[2]*zx - up[0]*zz, xz = up[0]*zy - up[1]*zx;
+      len = Math.hypot(xx, xy, xz) || 1; xx/=len; xy/=len; xz/=len;
+      const yx = zy*xz - zz*xy, yy = zz*xx - zx*xz, yz = zx*xy - zy*xx;
+      return new Float32Array([
+        xx, yx, zx, 0, xy, yy, zy, 0, xz, yz, zz, 0,
+        -(xx*eye[0]+xy*eye[1]+xz*eye[2]), -(yx*eye[0]+yy*eye[1]+yz*eye[2]), -(zx*eye[0]+zy*eye[1]+zz*eye[2]), 1
+      ]);
+    },
+    mul(a, b) {
+      const out = new Float32Array(16);
+      for (let c=0;c<4;c++) for (let r=0;r<4;r++)
+        out[c*4+r] = a[r]*b[c*4] + a[4+r]*b[c*4+1] + a[8+r]*b[c*4+2] + a[12+r]*b[c*4+3];
+      return out;
+    },
+    trs(pos, rot, scl) {
+      const [x,y,z]=pos, [rx,ry,rz]=rot, [sx,sy,sz]=scl;
+      const cx=Math.cos(rx), sxr=Math.sin(rx), cy=Math.cos(ry), syr=Math.sin(ry), cz=Math.cos(rz), szr=Math.sin(rz);
+      return new Float32Array([
+        cy*cz*sx, cy*szr*sx, -syr*sx, 0,
+        (sxr*syr*cz - cx*szr)*sy, (sxr*syr*szr + cx*cz)*sy, sxr*cy*sy, 0,
+        (cx*syr*cz + sxr*szr)*sz, (cx*syr*szr - sxr*cz)*sz, cx*cy*sz, 0,
+        x, y, z, 1
+      ]);
+    },
+    project(p, vp, w, h) {
+      const x = vp[0]*p[0]+vp[4]*p[1]+vp[8]*p[2]+vp[12];
+      const y = vp[1]*p[0]+vp[5]*p[1]+vp[9]*p[2]+vp[13];
+      const z = vp[2]*p[0]+vp[6]*p[1]+vp[10]*p[2]+vp[14];
+      const wc = vp[3]*p[0]+vp[7]*p[1]+vp[11]*p[2]+vp[15];
+      if (wc <= 0.01) return null;
+      const ndcX = x/wc, ndcY = y/wc, ndcZ = z/wc;
+      if (ndcZ < -1 || ndcZ > 1) return null;
+      return { x: (ndcX*0.5+0.5)*w, y: (1-(ndcY*0.5+0.5))*h };
+    }
+  };
+
+  const VS_MESH = `
+    attribute vec3 aPos; attribute vec3 aNorm;
+    uniform mat4 uModel; uniform mat4 uVP;
+    varying vec3 vWorldPos; varying vec3 vNorm;
+    void main() {
+      vec4 wp = uModel * vec4(aPos, 1.0);
+      vWorldPos = wp.xyz; vNorm = normalize(mat3(uModel) * aNorm);
+      gl_Position = uVP * wp;
+    }
+  `;
+  const FS_MESH = `
+    precision highp float;
+    varying vec3 vWorldPos; varying vec3 vNorm;
+    uniform vec3 uCamPos; uniform vec3 uColor; uniform vec3 uEmissive; uniform vec3 uCoreColor;
+    uniform float uMetallic; uniform float uRoughness; uniform float uFresnel; uniform float uAlpha;
+    uniform float uTime; uniform float uGrid; uniform float uShadersOn; uniform float uSomaPulse;
+    void main() {
+      vec3 N = normalize(vNorm); vec3 V = normalize(uCamPos - vWorldPos);
+      vec3 L1 = normalize(vec3(0.55, 0.85, 0.45)); vec3 L2 = normalize(vec3(-0.65, 0.40, -0.60));
+      vec3 toCore = vec3(0.0, 2.2, 0.0) - vWorldPos;
+      float distCore = length(toCore); vec3 Lc = normalize(toCore);
+      float atten = 1.0 / (1.0 + 0.045 * distCore * distCore);
+      float diff1 = max(dot(N, L1), 0.0); float diff2 = max(dot(N, L2), 0.0); float diffC = max(dot(N, Lc), 0.0) * atten;
+      vec3 H1 = normalize(L1 + V); float shininess = mix(16.0, 96.0, 1.0 - uRoughness);
+      float spec1 = pow(max(dot(N, H1), 0.0), shininess) * mix(0.25, 1.15, uMetallic);
+      vec3 Hc = normalize(Lc + V); float specC = pow(max(dot(N, Hc), 0.0), shininess) * atten * 0.9;
+      float hemi = N.y * 0.5 + 0.5;
+      vec3 amb = mix(vec3(0.07, 0.10, 0.17), vec3(0.20, 0.27, 0.38), hemi);
+      vec3 col = uColor * (amb + diff1 * vec3(0.88, 0.93, 1.0) * 0.85 + diff2 * vec3(0.31, 0.76, 0.97) * 0.42 + diffC * uCoreColor * 1.35);
+      col += spec1 * mix(vec3(0.95), uColor, uMetallic * 0.5) + specC * uCoreColor;
+      if (uGrid > 0.5) {
+        vec2 g = abs(fract(vWorldPos.xz * 0.25 - 0.5) - 0.5) / 0.025;
+        float line = 1.0 - min(min(g.x, g.y), 1.0);
+        float rDist = length(vWorldPos.xz);
+        col += vec3(0.10, 0.45, 0.65) * line * 0.28 * exp(-rDist * 0.028);
+        if (uSomaPulse > 0.0) col += uCoreColor * exp(-abs(rDist - uSomaPulse * 14.0) * 1.4) * 0.85;
+      }
+      if (uShadersOn > 0.5 && uFresnel > 0.01) {
+        float fres = pow(1.0 - max(dot(N, V), 0.0), 2.4);
+        col += uColor * fres * uFresnel * 1.6 * (0.82 + 0.18 * sin(vWorldPos.y * 12.0 - uTime * 3.5));
+      }
+      col += uEmissive;
+      float fog = clamp((length(uCamPos - vWorldPos) - 36.0) / 58.0, 0.0, 0.75);
+      gl_FragColor = vec4(mix(col, vec3(0.059, 0.090, 0.165), fog), uAlpha);
+    }
+  `;
+  const VS_PARTICLE = `
+    attribute vec3 aPos; attribute vec3 aCol; attribute float aSize; uniform mat4 uVP; varying vec3 vCol;
+    void main() { vCol = aCol; gl_Position = uVP * vec4(aPos, 1.0); gl_PointSize = aSize / max(gl_Position.w * 0.12, 0.35); }
+  `;
+  const FS_PARTICLE = `
+    precision mediump float; varying vec3 vCol;
+    void main() { vec2 d = gl_PointCoord - vec2(0.5); float r = dot(d, d); if (r > 0.25) discard; gl_FragColor = vec4(vCol, smoothstep(0.25, 0.02, r) * 0.94); }
+  `;
+  const VS_LINE = `attribute vec3 aPos; attribute vec3 aCol; uniform mat4 uVP; varying vec3 vCol; void main() { vCol = aCol; gl_Position = uVP * vec4(aPos, 1.0); }`;
+  const FS_LINE = `precision mediump float; varying vec3 vCol; void main() { gl_FragColor = vec4(vCol, 0.62); }`;
+
+  function compileShader(type, src) { const s = gl.createShader(type); gl.shaderSource(s, src); gl.compileShader(s); return s; }
+  function createProgram(vs, fs) { const p = gl.createProgram(); gl.attachShader(p, compileShader(gl.VERTEX_SHADER, vs)); gl.attachShader(p, compileShader(gl.FRAGMENT_SHADER, fs)); gl.linkProgram(p); return p; }
+  const progMesh = createProgram(VS_MESH, FS_MESH), progPart = createProgram(VS_PARTICLE, FS_PARTICLE), progLine = createProgram(VS_LINE, FS_LINE);
+
+  function makeGeo(pos, norm, idx) {
+    const vboPos = gl.createBuffer(); gl.bindBuffer(gl.ARRAY_BUFFER, vboPos); gl.bufferData(gl.ARRAY_BUFFER, new Float32Array(pos), gl.STATIC_DRAW);
+    const vboNorm = gl.createBuffer(); gl.bindBuffer(gl.ARRAY_BUFFER, vboNorm); gl.bufferData(gl.ARRAY_BUFFER, new Float32Array(norm), gl.STATIC_DRAW);
+    const ibo = gl.createBuffer(); gl.bindBuffer(gl.ELEMENT_ARRAY_BUFFER, ibo); gl.bufferData(gl.ELEMENT_ARRAY_BUFFER, new Uint16Array(idx), gl.STATIC_DRAW);
+    return { vboPos, vboNorm, ibo, count: idx.length };
+  }
+  function buildBox(w=1,h=1,d=1) {
+    const x=w/2,y=h/2,z=d/2,p=[],n=[],ix=[];
+    [[[0,0,1],[-x,-y,z],[x,-y,z],[x,y,z],[-x,y,z]],[[0,0,-1],[x,-y,-z],[-x,-y,-z],[-x,y,-z],[x,y,-z]],
+     [[0,1,0],[-x,y,z],[x,y,z],[x,y,-z],[-x,y,-z]],[[0,-1,0],[-x,-y,-z],[x,-y,-z],[x,-y,z],[-x,-y,z]],
+     [[1,0,0],[x,-y,z],[x,-y,-z],[x,y,-z],[x,y,z]],[[-1,0,0],[-x,-y,-z],[-x,-y,z],[-x,y,z],[-x,y,-z]]].forEach((f,fi)=>{
+      for(let i=1;i<=4;i++){p.push(...f[i]);n.push(...f[0]);} ix.push(fi*4,fi*4+1,fi*4+2,fi*4,fi*4+2,fi*4+3);
+    });
+    return makeGeo(p,n,ix);
+  }
+  function buildSphere(r=1,segs=22,rings=14) {
+    const p=[],n=[],ix=[];
+    for(let y=0;y<=rings;y++){const th=y/rings*Math.PI; for(let x=0;x<=segs;x++){const ph=x/segs*Math.PI*2;const nx=Math.cos(ph)*Math.sin(th),ny=Math.cos(th),nz=Math.sin(ph)*Math.sin(th);p.push(nx*r,ny*r,nz*r);n.push(nx,ny,nz);}}
+    for(let y=0;y<rings;y++)for(let x=0;x<segs;x++){const a=y*(segs+1)+x,b=a+segs+1;ix.push(a,b,a+1,b,b+1,a+1);}
+    return makeGeo(p,n,ix);
+  }
+  function buildCylinder(rt=1,rb=1,h=1,segs=20) {
+    const p=[],n=[],ix=[],hh=h/2;
+    for(let y=0;y<=1;y++){const r=y===0?rb:rt,py=y===0?-hh:hh;for(let x=0;x<=segs;x++){const a=x/segs*Math.PI*2,c=Math.cos(a),s=Math.sin(a);p.push(c*r,py,s*r);n.push(c,0,s);}}
+    for(let x=0;x<segs;x++){const a=x,b=x+segs+1;ix.push(a,b,a+1,b,b+1,a+1);}
+    const tc=p.length/3;p.push(0,hh,0);n.push(0,1,0);
+    for(let x=0;x<segs;x++){const a=x/segs*Math.PI*2,a2=(x+1)/segs*Math.PI*2,i1=p.length/3;p.push(Math.cos(a)*rt,hh,Math.sin(a)*rt);n.push(0,1,0);const i2=p.length/3;p.push(Math.cos(a2)*rt,hh,Math.sin(a2)*rt);n.push(0,1,0);ix.push(tc,i2,i1);}
+    return makeGeo(p,n,ix);
+  }
+  function buildTorus(R=1,r=0.12,segs=32,sides=12) {
+    const p=[],n=[],ix=[];
+    for(let j=0;j<=segs;j++){const u=j/segs*Math.PI*2,cu=Math.cos(u),su=Math.sin(u);for(let i=0;i<=sides;i++){const v=i/sides*Math.PI*2,cv=Math.cos(v),sv=Math.sin(v);p.push((R+r*cv)*cu,r*sv,(R+r*cv)*su);n.push(cv*cu,sv,cv*su);}}
+    for(let j=0;j<segs;j++)for(let i=0;i<sides;i++){const a=j*(sides+1)+i,b=a+sides+1;ix.push(a,b,a+1,b,b+1,a+1);}
+    return makeGeo(p,n,ix);
+  }
+  const GEO = { box:buildBox(1,1,1), sphere:buildSphere(1,24,16), cyl:buildCylinder(1,1,1,20), torus:buildTorus(1,0.08,36,12), torusThin:buildTorus(1,0.035,42,10) };
+
+  const COLORS = {
+    titanium:[0.22,0.27,0.35], titaniumDark:[0.11,0.14,0.20], silver:[0.76,0.82,0.88],
+    clinicalWhite:[0.92,0.95,0.98], cyan:[0.31,0.76,0.97], orange:[1.0,0.42,0.21],
+    violet:[0.55,0.36,0.96], success:[0.06,0.73,0.51], asphalt:[0.09,0.12,0.18], glass:[0.18,0.55,0.78]
+  };
+  function getCoreColor() {
+    switch (state.dynState) {
+      case 'fragmentado': return [0.55, 0.58, 0.65];
+      case 'activado': return COLORS.orange;
+      case 'resonante': return COLORS.cyan;
+      case 'luminico': return [0.94, 0.96, 0.99];
+      case 'trascendente': return COLORS.violet;
+      default: return COLORS.cyan;
+    }
+  }
+
+  const cam = { yaw: 0.55, pitch: 0.48, dist: 35, target: [0, 1.5, 0], goalYaw: 0.55, goalPitch: 0.48, goalDist: 35, goalTarget: [0, 1.5, 0] };
+  function setCameraPreset(mode) {
+    state.mode = mode;
+    if (mode === 'overview') { cam.goalYaw=0.55; cam.goalPitch=0.48; cam.goalDist=35; cam.goalTarget=[0,1.5,0]; }
+    else if (mode === 'inspeccion') { cam.goalYaw=-2.35; cam.goalPitch=0.32; cam.goalDist=9.5; cam.goalTarget=[-6.2,2.2,-6.2]; }
+    else if (mode === 'revelacion') { cam.goalYaw=2.35; cam.goalPitch=0.32; cam.goalDist=9.5; cam.goalTarget=[6.2,2.2,-6.2]; }
+    else if (mode === 'activacion') { cam.goalYaw=0.78; cam.goalPitch=0.32; cam.goalDist=9.5; cam.goalTarget=[6.2,2.2,6.2]; }
+    else if (mode === 'pilotaje') { cam.goalYaw=-0.78; cam.goalPitch=0.32; cam.goalDist=9.5; cam.goalTarget=[-6.2,2.2,6.2]; }
+    else if (mode === 'core') { cam.goalYaw=0.4; cam.goalPitch=0.25; cam.goalDist=8.0; cam.goalTarget=[0,2.4,0]; }
+  }
+
+  let dragMode = 0, lastX = 0, lastY = 0, downX = 0, downY = 0, lastVP = null;
+  canvas.addEventListener('mousedown', e => { dragMode = e.button === 2 || e.shiftKey ? 2 : 1; lastX = downX = e.clientX; lastY = downY = e.clientY; });
+  window.addEventListener('mouseup', e => {
+    if (dragMode === 1 && Math.hypot(e.clientX - downX, e.clientY - downY) < 5 && lastVP) {
+      // Advanced Interaction: Direct 3D Canvas Picking
+      const targets = [
+        { pos:[0,2.3,0], mode:'core', act: triggerLuminaConfrontation },
+        { pos:[-6.2,2.0,-6.2], mode:'inspeccion' },
+        { pos:[6.2,2.0,-6.2], mode:'revelacion' },
+        { pos:[6.2,2.0,6.2], mode:'activacion' },
+        { pos:[-6.2,2.0,6.2], mode:'pilotaje' }
+      ];
+      let best = null, bestD = 55;
+      targets.forEach(tg => {
+        const s = Mat4.project(tg.pos, lastVP, window.innerWidth, window.innerHeight);
+        if (s) {
+          const d = Math.hypot(s.x - e.clientX, s.y - e.clientY);
+          if (d < bestD) { bestD = d; best = tg; }
         }
-        function toggleAR() {
-            mods.ar = !mods.ar;
-            let b = document.getElementById('btn-ar');
-            if(mods.ar){ b.style.background = '#FFF'; b.style.color = '#000'; } 
-            else { b.style.background = 'rgba(79,195,247,0.08)'; b.style.color = 'var(--cyan)'; }
-        }
+      });
+      if (best) { setCameraPreset(best.mode); updateModeButtons(); if (best.act) best.act(); }
+    }
+    dragMode = 0;
+  });
+  window.addEventListener('mousemove', e => {
+    if (!dragMode) return;
+    const dx = e.clientX - lastX, dy = e.clientY - lastY;
+    lastX = e.clientX; lastY = e.clientY;
+    if (dragMode === 1) { cam.goalYaw -= dx*0.007; cam.goalPitch = Math.max(0.08, Math.min(1.42, cam.goalPitch + dy*0.007)); }
+    else {
+      const right = [Math.cos(cam.yaw), 0, -Math.sin(cam.yaw)];
+      cam.goalTarget[0] -= right[0]*dx*0.03; cam.goalTarget[2] -= right[2]*dx*0.03;
+      cam.goalTarget[1] = Math.max(0.5, Math.min(10, cam.goalTarget[1] + dy*0.03));
+    }
+  });
+  canvas.addEventListener('contextmenu', e => e.preventDefault());
+  canvas.addEventListener('wheel', e => { e.preventDefault(); cam.goalDist = Math.max(5, Math.min(58, cam.goalDist + e.deltaY*0.02)); }, { passive: false });
 
-        // CONTROL MATRICIAL 3D NATIVO Y CÁMARA
-        let w, h;
-        let rotX = 0.5, rotY = 0.6, zoom = 1.0;
-        let isDragging = false, lastMouse = {x:0, y:0}, currentMouse = {x:0, y:0};
-        let hoveredNodeData = null; // Interacción Avanzada
+  const spiralPts = Array.from({length: 320}, (_, i) => {
+    const t = i / 320;
+    return { t, angle: t*Math.PI*8, radius: 0.4 + t*5.2, yOff: (Math.random()-0.5)*0.6 };
+  });
+  const swarmNodes = Array.from({length: 32}, (_, i) => ({
+    angle: (i/32)*Math.PI*2, radius: 8+(i%4)*3.8, height: 2.2+(i%3)*1.4,
+    speed: (0.18+(i%5)*0.05)*(i%2===0?1:-1), phase: i*0.7
+  }));
 
-        function resize() { w = canvas.width = window.innerWidth; h = canvas.height = window.innerHeight; }
-        window.addEventListener('resize', resize); resize();
+  const partPosBuf = gl.createBuffer(), partColBuf = gl.createBuffer(), partSizeBuf = gl.createBuffer();
+  const linePosBuf = gl.createBuffer(), lineColBuf = gl.createBuffer();
 
-        // EVENTOS DE INTERACCIÓN FÍSICA Y PUNTERO
-        window.addEventListener('mousedown', e => { if(e.clientY < h - 150) { isDragging = true; lastMouse = {x: e.clientX, y: e.clientY}; } });
-        window.addEventListener('mousemove', e => {
-            currentMouse = {x: e.clientX, y: e.clientY};
-            if(isDragging) {
-                rotY += (e.clientX - lastMouse.x) * 0.005;
-                rotX += (e.clientY - lastMouse.y) * 0.005;
-                lastMouse = {x: e.clientX, y: e.clientY};
-            }
-        });
-        window.addEventListener('mouseup', () => isDragging = false);
-        window.addEventListener('wheel', e => { zoom = Math.max(0.4, Math.min(zoom - e.deltaY * 0.001, 2.5)); });
+  function drawMesh(geo, pos, rot, scl, opts, vp, camPos, t) {
+    gl.uniformMatrix4fv(gl.getUniformLocation(progMesh, 'uModel'), false, Mat4.trs(pos, rot, scl));
+    gl.uniformMatrix4fv(gl.getUniformLocation(progMesh, 'uVP'), false, vp);
+    gl.uniform3fv(gl.getUniformLocation(progMesh, 'uCamPos'), camPos);
+    gl.uniform3fv(gl.getUniformLocation(progMesh, 'uColor'), opts.color || COLORS.titanium);
+    gl.uniform3fv(gl.getUniformLocation(progMesh, 'uEmissive'), opts.emissive || [0,0,0]);
+    gl.uniform3fv(gl.getUniformLocation(progMesh, 'uCoreColor'), getCoreColor());
+    gl.uniform1f(gl.getUniformLocation(progMesh, 'uMetallic'), opts.metallic ?? 0.7);
+    gl.uniform1f(gl.getUniformLocation(progMesh, 'uRoughness'), opts.roughness ?? 0.35);
+    gl.uniform1f(gl.getUniformLocation(progMesh, 'uFresnel'), opts.fresnel ?? 0.0);
+    gl.uniform1f(gl.getUniformLocation(progMesh, 'uAlpha'), opts.alpha ?? 1.0);
+    gl.uniform1f(gl.getUniformLocation(progMesh, 'uTime'), t);
+    gl.uniform1f(gl.getUniformLocation(progMesh, 'uGrid'), opts.grid ? 1.0 : 0.0);
+    gl.uniform1f(gl.getUniformLocation(progMesh, 'uShadersOn'), state.shadersOn ? 1.0 : 0.0);
+    const pulseAge = t - state.somaPulseTime;
+    gl.uniform1f(gl.getUniformLocation(progMesh, 'uSomaPulse'), (pulseAge >= 0 && pulseAge < 2.2) ? pulseAge : -1.0);
 
-        // MOTOR DE PROYECCIÓN 3D -> 2D
-        function project(x, y, z) {
-            let cy = Math.cos(rotY), sy = Math.sin(rotY);
-            let x1 = x*cy - z*sy, z1 = x*sy + z*cy;
-            let cx = Math.cos(rotX), sx = Math.sin(rotX);
-            let y2 = y*cx - z1*sx, z2 = y*sx + z1*cx;
-            let scale = (450 * zoom) / (600 + z2);
-            return { x: x1*scale + w/2, y: y2*scale + h/2, scale: scale, depth: z2, origX: x, origY: y, origZ: z };
-        }
+    const aPos = gl.getAttribLocation(progMesh, 'aPos');
+    gl.bindBuffer(gl.ARRAY_BUFFER, geo.vboPos); gl.enableVertexAttribArray(aPos); gl.vertexAttribPointer(aPos, 3, gl.FLOAT, false, 0, 0);
+    const aNorm = gl.getAttribLocation(progMesh, 'aNorm');
+    gl.bindBuffer(gl.ARRAY_BUFFER, geo.vboNorm); gl.enableVertexAttribArray(aNorm); gl.vertexAttribPointer(aNorm, 3, gl.FLOAT, false, 0, 0);
+    gl.bindBuffer(gl.ELEMENT_ARRAY_BUFFER, geo.ibo);
+    gl.drawElements(gl.TRIANGLES, geo.count, gl.UNSIGNED_SHORT, 0);
+  }
 
-        // GENERACIÓN DE ENJAMBRES CON ESTELAS (PARTICLE TRAILS)
-        let nodes = [];
-        for(let i=0; i<300; i++) {
-            let th = Math.random() * Math.PI * 2, ph = Math.acos(Math.random() * 2 - 1);
-            let r = 120 + Math.random() * 80;
-            nodes.push({ id: "ND-"+Math.floor(Math.random()*9999), x: r*Math.sin(ph)*Math.cos(th), y: r*Math.sin(ph)*Math.sin(th), z: r*Math.cos(ph), spd: 0.005 + Math.random()*0.02, phase: Math.random()*100, history: [] });
-        }
+  const labelAnchors = [
+    { id:'core', pos:[0,4.3,0], key:'lblCore', sub:'lblCoreSub', mode:'core', isBldg:false },
+    { id:'p1', pos:[-6.2,4.3,-6.2], key:'lblP1', sub:'lblP1Sub', mode:'inspeccion', isBldg:false },
+    { id:'p2', pos:[6.2,4.3,-6.2], key:'lblP2', sub:'lblP2Sub', mode:'revelacion', isBldg:false },
+    { id:'p3', pos:[6.2,4.3,6.2], key:'lblP3', sub:'lblP3Sub', mode:'activacion', isBldg:false },
+    { id:'p4', pos:[-6.2,4.3,6.2], key:'lblP4', sub:'lblP4Sub', mode:'pilotaje', isBldg:false },
+    { id:'b1', pos:[-17,6.5,-14], key:'lblB1', sub:'lblB1Sub', mode:'overview', isBldg:true },
+    { id:'b2', pos:[17,7.2,-14], key:'lblB2', sub:'lblB2Sub', mode:'overview', isBldg:true },
+    { id:'b3', pos:[17,6.2,14], key:'lblB3', sub:'lblB3Sub', mode:'overview', isBldg:true },
+    { id:'b4', pos:[-17,6.8,14], key:'lblB4', sub:'lblB4Sub', mode:'overview', isBldg:true },
+    { id:'pk', pos:[0,2.2,19.5], key:'lblPark', sub:'lblParkSub', mode:'overview', isBldg:true }
+  ];
+  const labelsLayer = document.getElementById('labels-layer');
+  const labelEls = {};
+  labelAnchors.forEach(a => {
+    const el = document.createElement('div');
+    el.className = 'label-3d' + (a.isBldg ? ' bldg' : '');
+    el.addEventListener('click', () => { setCameraPreset(a.mode); updateModeButtons(); if (a.id==='core') triggerLuminaConfrontation(); });
+    labelsLayer.appendChild(el);
+    labelEls[a.id] = el;
+  });
+  function updateLabelTexts() {
+    const d = I18N[state.lang];
+    labelAnchors.forEach(a => { labelEls[a.id].innerHTML = `${d[a.key]}<span class="sub">${d[a.sub]}</span>`; });
+  }
 
-        // GRÁFICO DE RENDIMIENTO HUD
-        const graphEl = document.getElementById('performance-graph');
-        for(let i=0; i<35; i++) {
-            let bar = document.createElement('div');
-            bar.className = 'graph-bar';
-            graphEl.appendChild(bar);
-        }
+  // Oscilloscope 2D Render
+  const scopeCanvas = document.getElementById('scope-canvas');
+  const sctx = scopeCanvas.getContext('2d');
+  function drawScope(t) {
+    if (!state.scopeOn) return;
+    const w = scopeCanvas.width, h = scopeCanvas.height;
+    sctx.clearRect(0, 0, w, h);
+    sctx.strokeStyle = '#4FC3F7'; sctx.lineWidth = 1.6; sctx.beginPath();
+    for (let x=0; x<w; x++) {
+      const ph = (x / w) * Math.PI * 6 + t * (state.somaFreq / 80);
+      const env = 0.5 + 0.5 * Math.sin((x/w)*Math.PI);
+      const y = h/2 + Math.sin(ph) * (h*0.32) * state.cc * env;
+      if (x===0) sctx.moveTo(x,y); else sctx.lineTo(x,y);
+    }
+    sctx.stroke();
+    sctx.strokeStyle = '#FF6B35'; sctx.lineWidth = 1.2; sctx.beginPath();
+    for (let x=0; x<w; x++) {
+      const ph = (x / w) * Math.PI * 3 - t * 3.2;
+      const y = h/2 + Math.sin(ph) * (h*0.24) * state.biology;
+      if (x===0) sctx.moveTo(x,y); else sctx.lineTo(x,y);
+    }
+    sctx.stroke();
+  }
 
-        // BUCLE PRINCIPAL DE SIMULACIÓN Y SHADERS
-        function render() {
-            requestAnimationFrame(render);
-            let t = Date.now() * 0.001;
+  function render(nowMs) {
+    const t = nowMs * 0.001;
+    cam.yaw += (cam.goalYaw - cam.yaw) * 0.09;
+    cam.pitch += (cam.goalPitch - cam.pitch) * 0.09;
+    cam.dist += (cam.goalDist - cam.dist) * 0.09;
+    for (let i=0;i<3;i++) cam.target[i] += (cam.goalTarget[i] - cam.target[i]) * 0.09;
 
-            // Variabilidad Dinámica HUD
-            document.getElementById('val-cco').innerText = (0.84 + Math.sin(t*2)*0.05).toFixed(3);
-            document.getElementById('val-viral').innerText = (24.5 + Math.cos(t*5)*2).toFixed(1) + "k N/s";
-            document.getElementById('val-fiat').innerText = (1.42 + Math.sin(t)*0.1).toFixed(2) + "M Vol";
-            
-            if(mods.singularity || mods.overdrive) {
-                document.getElementById('val-phys').innerText = "VORTEX_ACTIVO";
-                document.getElementById('val-stress').innerText = "CRÍTICO (0.98)";
-                document.getElementById('val-stress').classList.add('critical');
-            } else {
-                document.getElementById('val-phys').innerText = mods.phys ? "MÓDULO FLUIDO" : "ESTABLE";
-                document.getElementById('val-stress').innerText = "Bajo (0.12)";
-                document.getElementById('val-stress').classList.remove('critical');
-            }
+    const camPos = [
+      cam.target[0] + cam.dist * Math.cos(cam.pitch) * Math.sin(cam.yaw),
+      cam.target[1] + cam.dist * Math.sin(cam.pitch),
+      cam.target[2] + cam.dist * Math.cos(cam.pitch) * Math.cos(cam.yaw)
+    ];
+    const aspect = canvas.width / Math.max(canvas.height, 1);
+    const vp = Mat4.mul(Mat4.perspective(0.82, aspect, 0.3, 180), Mat4.lookAt(camPos, cam.target, [0, 1, 0]));
+    lastVP = vp;
 
-            // Actualizar gráfico de barras
-            if(t % 0.1 < 0.02) {
-                let bars = graphEl.children;
-                for(let i=0; i<bars.length; i++) {
-                    bars[i].style.height = (Math.random() * 40 + 10) + 'px';
-                    if(mods.overdrive) bars[i].classList.add('alert'); else bars[i].classList.remove('alert');
-                }
-            }
+    gl.clearColor(0.059, 0.090, 0.165, 1.0);
+    gl.clear(gl.COLOR_BUFFER_BIT | gl.DEPTH_BUFFER_BIT);
+    gl.enable(gl.DEPTH_TEST); gl.enable(gl.BLEND); gl.blendFunc(gl.SRC_ALPHA, gl.ONE_MINUS_SRC_ALPHA);
+    gl.useProgram(progMesh);
 
-            // Movimiento pasivo
-            if(!isDragging) { rotY += mods.overdrive ? 0.02 : 0.002; rotX += mods.overdrive ? 0.01 : 0.001; }
+    const coreCol = getCoreColor();
+    const spin = state.physicsOn ? t * state.spiralSpeed : 0;
+    const pulse = 0.5 + 0.5 * Math.sin(t * (state.somaFreq / 180));
 
-            // Limpiar Lienzo con Color Estilizado
-            ctx.fillStyle = mods.ar ? '#111312' : '#050506';
-            ctx.fillRect(0,0,w,h);
+    drawMesh(GEO.box, [0,-0.25,0], [0,0,0], [95,0.5,95], { color:[0.08,0.11,0.18], metallic:0.25, roughness:0.75, grid:true }, vp, camPos, t);
+    drawMesh(GEO.cyl, [0,0.06,0], [0,0,0], [11.5,0.14,11.5], { color:COLORS.titaniumDark, metallic:0.85, roughness:0.3 }, vp, camPos, t);
+    drawMesh(GEO.torusThin, [0,0.16,0], [0,0,0], [11.3,1.0,11.3], { color:COLORS.cyan, emissive:[coreCol[0]*0.35,coreCol[1]*0.35,coreCol[2]*0.35], fresnel:0.8 }, vp, camPos, t);
+    drawMesh(GEO.torusThin, [0,0.32,0], [0,0,0], [8.75,0.7,8.75], { color:COLORS.orange, emissive:[0.22,0.09,0.02], fresnel:0.6 }, vp, camPos, t);
 
-            // Shader de Fondo Cinemático
-            let bgGlow = ctx.createRadialGradient(w/2, h/2, 10, w/2, h/2, 500*zoom);
-            bgGlow.addColorStop(0, mods.overdrive ? 'rgba(244, 143, 177, 0.15)' : 'rgba(79, 195, 247, 0.1)');
-            bgGlow.addColorStop(1, 'transparent');
-            ctx.fillStyle = bgGlow;
-            ctx.fillRect(0,0,w,h);
+    // New Module 1: Cardiac Biofield Rings (HRV Wave)
+    if (state.bioWaveOn) {
+      const hr = 1.0 + 0.15 * Math.sin(t * 4.5 * state.biology);
+      drawMesh(GEO.torusThin, [0, 0.22, 0], [0,0,0], [4.2*hr, 0.6, 4.2*hr], { color:COLORS.success, emissive:[0.04,0.32,0.22], alpha:0.65 }, vp, camPos, t);
+    }
 
-            let renderQ = [];
-            hoveredNodeData = null; // Reset hover cada frame
+    // New Module 2: Multiversal Scaling Outer Halo
+    if (state.multiverseOn || state.dynState === 'trascendente') {
+      drawMesh(GEO.torusThin, [0, 2.3, 0], [spin*0.2, spin*0.5, 0], [16.0, 1.0, 16.0], { color:COLORS.violet, emissive:[0.28,0.14,0.55], fresnel:1.4, alpha:0.6 }, vp, camPos, t);
+    }
 
-            // NUEVO MÓDULO: MALLA TOPOLÓGICA (GRID 3D)
-            if(mods.grid) {
-                let gridSize = 400, step = 40;
-                ctx.strokeStyle = 'rgba(207, 216, 220, 0.08)';
-                ctx.lineWidth = 1;
-                for(let i = -gridSize; i <= gridSize; i+=step) {
-                    let p1 = project(i, 200, -gridSize), p2 = project(i, 200, gridSize);
-                    let p3 = project(-gridSize, 200, i), p4 = project(gridSize, 200, i);
-                    renderQ.push({ d: p1.depth, draw: () => { ctx.beginPath(); ctx.moveTo(p1.x, p1.y); ctx.lineTo(p2.x, p2.y); ctx.stroke(); }});
-                    renderQ.push({ d: p3.depth, draw: () => { ctx.beginPath(); ctx.moveTo(p3.x, p3.y); ctx.lineTo(p4.x, p4.y); ctx.stroke(); }});
-                }
-            }
+    const cs = 1.0 + 0.07 * pulse;
+    drawMesh(GEO.sphere, [0,2.3,0], [0,spin*0.4,0], [0.95*cs,0.95*cs,0.95*cs], { color:coreCol, emissive:[coreCol[0]*0.45,coreCol[1]*0.45,coreCol[2]*0.45], metallic:0.95, roughness:0.15, fresnel:1.3 }, vp, camPos, t);
+    drawMesh(GEO.torusThin, [0,2.3,0], [spin*0.6,spin*0.4,0.3], [1.65,1.65,1.65], { color:COLORS.silver, emissive:[0.05,0.18,0.25], metallic:0.9, roughness:0.2 }, vp, camPos, t);
+    drawMesh(GEO.torusThin, [0,2.3,0], [-spin*0.5,0.8,spin*0.7], [2.1,2.1,2.1], { color:COLORS.cyan, emissive:[0.04,0.22,0.32], fresnel:0.9 }, vp, camPos, t);
 
-            // SIMULACIÓN DE IA DE ENJAMBRE + ESTELAS
-            if(mods.swarm || mods.net) {
-                nodes.forEach((n, idx) => {
-                    let angle = t * n.spd + n.phase;
-                    let tx = n.x * Math.cos(angle) - n.z * Math.sin(angle);
-                    let tz = n.x * Math.sin(angle) + n.z * Math.cos(angle);
-                    let ty = n.y + Math.sin(t*2 + idx)*15;
+    // 4 Stations
+    const p1=[-6.2,0,-6.2], fracOffset=state.physicsOn?state.friction*0.45:0.25;
+    drawMesh(GEO.cyl, [p1[0],0.2,p1[2]], [0,0,0], [2.8,0.25,2.8], { color:COLORS.titanium, metallic:0.8 }, vp, camPos, t);
+    drawMesh(GEO.torusThin, [p1[0],0.36,p1[2]], [0,0,0], [2.75,1,2.75], { color:COLORS.cyan, emissive:[0.05,0.25,0.35] }, vp, camPos, t);
+    drawMesh(GEO.cyl, [p1[0],1.15,p1[2]], [0,0,0], [0.55,0.8,0.42], { color:COLORS.titanium, metallic:0.7 }, vp, camPos, t);
+    drawMesh(GEO.sphere, [p1[0]+0.12,2.25,p1[2]], [0,0,0], [0.58,0.72,0.62], { color:COLORS.silver, emissive:[0.08,0.22,0.30], metallic:0.85, fresnel:0.7 }, vp, camPos, t);
+    drawMesh(GEO.box, [p1[0]-0.38-fracOffset,2.35,p1[2]+0.1], [0.3,spin*0.3,0.2], [0.38,0.65,0.45], { color:COLORS.titaniumDark, emissive:[0.22,0.06,0.02], metallic:0.4, roughness:0.7 }, vp, camPos, t);
+    drawMesh(GEO.torusThin, [p1[0],2.25,p1[2]], [Math.PI/2,0,spin*0.4], [1.35,1.35,1.35], { color:COLORS.cyan, emissive:[0.05,0.2,0.3], fresnel:0.8 }, vp, camPos, t);
 
-                    if(mods.singularity) { tx *= 0.2; ty *= 0.2; tz *= 0.2; } // Vórtice gravitacional
-                    if(mods.phys) { ty += Math.cos(t*3)*30; } // Ondulación física
+    const p2=[6.2,0,-6.2], ky=2.2+Math.sin(t*2.0)*0.12;
+    drawMesh(GEO.cyl, [p2[0],0.2,p2[2]], [0,0,0], [2.8,0.25,2.8], { color:COLORS.titanium, metallic:0.8 }, vp, camPos, t);
+    drawMesh(GEO.torusThin, [p2[0],0.36,p2[2]], [0,0,0], [2.75,1,2.75], { color:COLORS.orange, emissive:[0.3,0.1,0.03] }, vp, camPos, t);
+    drawMesh(GEO.torus, [p2[0],2.2,p2[2]], [Math.PI/2,0.6,0], [1.15,1.7,1.0], { color:COLORS.cyan, emissive:[0.08,0.35,0.48], fresnel:1.2 }, vp, camPos, t);
+    drawMesh(GEO.torus, [p2[0]-0.35,ky+0.35,p2[2]], [Math.PI/2,0.6,spin*0.5], [0.35,0.35,0.35], { color:COLORS.orange, emissive:[0.45,0.16,0.04], metallic:0.85 }, vp, camPos, t);
+    drawMesh(GEO.box, [p2[0]+0.15,ky-0.1,p2[2]], [0,0.6,-0.7], [1.1,0.14,0.14], { color:COLORS.orange, emissive:[0.4,0.14,0.03], metallic:0.85 }, vp, camPos, t);
 
-                    // Guardar historial para estelas (Particle Trails)
-                    n.history.push({x: tx, y: ty, z: tz});
-                    if(n.history.length > 15) n.history.shift();
+    const p3=[6.2,0,6.2];
+    drawMesh(GEO.cyl, [p3[0],0.2,p3[2]], [0,0,0], [2.8,0.25,2.8], { color:COLORS.titanium, metallic:0.8 }, vp, camPos, t);
+    drawMesh(GEO.torusThin, [p3[0],0.36,p3[2]], [0,0,0], [2.75,1,2.75], { color:COLORS.success, emissive:[0.04,0.3,0.18] }, vp, camPos, t);
+    drawMesh(GEO.box, [p3[0],2.25,p3[2]], [0,spin*0.3,0.18], [0.16,2.35,0.07], { color:COLORS.orange, emissive:[0.45,0.18,0.05], metallic:0.9, fresnel:0.9 }, vp, camPos, t);
+    drawMesh(GEO.box, [p3[0],2.65,p3[2]], [0,spin*0.3,0.18], [0.85,0.12,0.16], { color:COLORS.silver, metallic:0.9 }, vp, camPos, t);
+    for (let c=0; c<Math.min(state.exitos, 6); c++) {
+      const ca = spin*0.9 + c*(Math.PI*2/Math.min(state.exitos,6));
+      drawMesh(GEO.cyl, [p3[0]+Math.cos(ca)*1.45, 1.5+Math.sin(t*2+c)*0.18, p3[2]+Math.sin(ca)*1.45], [Math.PI/2,ca,0], [0.26,0.06,0.26], { color:COLORS.orange, emissive:[0.35,0.15,0.04], metallic:0.9 }, vp, camPos, t);
+    }
+    drawMesh(GEO.box, [p3[0]-0.85,0.72,p3[2]+0.85], [0.35,0.5,0.18], [0.75,0.08,0.55], { color:COLORS.clinicalWhite, metallic:0.2 }, vp, camPos, t);
 
-                    let proj = project(tx, ty, tz);
+    const p4=[-6.2,0,6.2], ss=state.hybridOn?(1.0+0.08*pulse):0.85;
+    drawMesh(GEO.cyl, [p4[0],0.2,p4[2]], [0,0,0], [2.8,0.25,2.8], { color:COLORS.titanium, metallic:0.8 }, vp, camPos, t);
+    drawMesh(GEO.torusThin, [p4[0],0.36,p4[2]], [0,0,0], [2.75,1,2.75], { color:COLORS.violet, emissive:[0.22,0.12,0.4] }, vp, camPos, t);
+    drawMesh(GEO.sphere, [p4[0],1.75,p4[2]], [0,spin*0.2,0], [1.45*ss,1.45*ss,1.45*ss], { color:COLORS.cyan, emissive:[0.04,0.18,0.28], fresnel:1.6, alpha:0.28 }, vp, camPos, t);
+    drawMesh(GEO.cyl, [p4[0],1.15,p4[2]], [0,0,0], [0.36,0.9,0.36], { color:COLORS.silver, metallic:0.8 }, vp, camPos, t);
+    drawMesh(GEO.sphere, [p4[0],1.85,p4[2]], [0,0,0], [0.28,0.3,0.28], { color:COLORS.silver, metallic:0.8 }, vp, camPos, t);
+    drawMesh(GEO.sphere, [p4[0]-0.9,3.15,p4[2]], [0,0,0], [0.26,0.26,0.26], { color:COLORS.cyan, emissive:[0.1,0.35,0.5], fresnel:1.0 }, vp, camPos, t);
+    drawMesh(GEO.sphere, [p4[0]+0.9,3.35,p4[2]], [0,0,0], [0.32,0.32,0.32], { color:COLORS.orange, emissive:[0.45,0.18,0.04], fresnel:1.0 }, vp, camPos, t);
 
-                    // Interacción Raycasting: Detectar Hover del Mouse
-                    let distMouse = Math.hypot(proj.x - currentMouse.x, proj.y - currentMouse.y);
-                    let isHovered = distMouse < 15;
-                    if(isHovered) hoveredNodeData = { id: n.id, freq: (n.spd*1000).toFixed(2)+"Hz", stat: mods.singularity?"COMPRESO":"ACTIVO", vel: `[${tx.toFixed(0)}, ${ty.toFixed(0)}]`, px: proj.x, py: proj.y };
+    if (state.campusOn) {
+      for (let i=0; i<6; i++) {
+        const a=(i/6)*Math.PI*2+Math.PI/6, cx=Math.cos(a)*11.0, cz=Math.sin(a)*11.0;
+        drawMesh(GEO.cyl, [cx,2.6,cz], [0,0,0], [0.28,5.2,0.28], { color:COLORS.silver, metallic:0.85 }, vp, camPos, t);
+        drawMesh(GEO.box, [cx*0.75,5.4,cz*0.75], [0,-a,0.35], [5.8,0.18,0.26], { color:COLORS.titanium, metallic:0.8 }, vp, camPos, t);
+      }
+      const b1=[-17,0,-14];
+      drawMesh(GEO.box, [b1[0],2.2,b1[2]], [0,0,0], [7.5,4.4,5.8], { color:COLORS.clinicalWhite, metallic:0.25, roughness:0.5 }, vp, camPos, t);
+      drawMesh(GEO.box, [b1[0],4.55,b1[2]], [0,0,0], [7.9,0.35,6.2], { color:COLORS.titanium, metallic:0.85 }, vp, camPos, t);
+      drawMesh(GEO.box, [b1[0],2.2,b1[2]+2.95], [0,0,0], [5.8,2.8,0.12], { color:COLORS.glass, emissive:[0.04,0.18,0.28], alpha:0.72, fresnel:0.8 }, vp, camPos, t);
+      drawMesh(GEO.cyl, [b1[0]+2.2,5.3,b1[2]], [0,0,0], [0.15,1.2,0.15], { color:COLORS.silver }, vp, camPos, t);
+      drawMesh(GEO.torusThin, [b1[0]+2.2,5.9,b1[2]], [0.5,t*0.5,0], [0.9,0.9,0.9], { color:COLORS.cyan, emissive:[0.05,0.25,0.35] }, vp, camPos, t);
+      const b2=[17,0,-14];
+      drawMesh(GEO.box, [b2[0],2.8,b2[2]], [0,0,0], [6.8,5.6,6.2], { color:COLORS.titanium, metallic:0.82, roughness:0.3 }, vp, camPos, t);
+      drawMesh(GEO.box, [b2[0],5.8,b2[2]], [0,0,0], [5.4,0.5,4.8], { color:COLORS.titaniumDark, metallic:0.9 }, vp, camPos, t);
+      drawMesh(GEO.box, [b2[0],2.8,b2[2]+3.15], [0,0,0], [4.8,4.2,0.14], { color:COLORS.glass, emissive:[0.08,0.14,0.32], alpha:0.7, fresnel:0.9 }, vp, camPos, t);
+      const b3=[17,0,14];
+      drawMesh(GEO.box, [b3[0],2.0,b3[2]], [0,0,0], [8.0,4.0,5.5], { color:COLORS.clinicalWhite, metallic:0.2, roughness:0.55 }, vp, camPos, t);
+      drawMesh(GEO.box, [b3[0],4.15,b3[2]], [0,0,0], [8.3,0.3,5.8], { color:COLORS.silver, metallic:0.7 }, vp, camPos, t);
+      drawMesh(GEO.box, [b3[0],2.5,b3[2]-2.82], [0,0,0], [1.3,0.35,0.12], { color:COLORS.success, emissive:[0.04,0.38,0.25] }, vp, camPos, t);
+      drawMesh(GEO.box, [b3[0],2.5,b3[2]-2.82], [0,0,0], [0.35,1.3,0.12], { color:COLORS.success, emissive:[0.04,0.38,0.25] }, vp, camPos, t);
+      const b4=[-17,0,14];
+      drawMesh(GEO.box, [b4[0],2.4,b4[2]], [0,0,0], [7.2,4.8,6.0], { color:COLORS.titanium, metallic:0.75, roughness:0.35 }, vp, camPos, t);
+      drawMesh(GEO.box, [b4[0],2.4,b4[2]-3.05], [0,0,0], [5.4,3.2,0.12], { color:COLORS.glass, emissive:[0.05,0.2,0.3], alpha:0.72 }, vp, camPos, t);
+      drawMesh(GEO.box, [0,0.02,19.5], [0,0,0], [26,0.04,8.5], { color:COLORS.asphalt, roughness:0.85 }, vp, camPos, t);
+      drawMesh(GEO.box, [0,0.02,-19.5], [0,0,0], [26,0.04,7.5], { color:COLORS.asphalt, roughness:0.85 }, vp, camPos, t);
+      [[-7,19.5],[-3.5,19.5],[3.5,19.5],[7,19.5],[-5,-19.5],[5,-19.5]].forEach((c, idx) => {
+        drawMesh(GEO.box, [c[0],0.42,c[1]], [0,0,0], [1.75,0.55,3.4], { color:idx%2===0?COLORS.silver:COLORS.titanium, metallic:0.85, roughness:0.2 }, vp, camPos, t);
+        drawMesh(GEO.box, [c[0],0.82,c[1]-0.2], [0,0,0], [1.45,0.42,1.8], { color:COLORS.glass, alpha:0.85 }, vp, camPos, t);
+      });
+    }
 
-                    renderQ.push({
-                        d: proj.depth,
-                        draw: () => {
-                            // Dibujar Estelas (Trails)
-                            if(mods.energy && n.history.length > 1) {
-                                ctx.beginPath();
-                                let firstP = project(n.history[0].x, n.history[0].y, n.history[0].z);
-                                ctx.moveTo(firstP.x, firstP.y);
-                                for(let k=1; k<n.history.length; k++) {
-                                    let hp = project(n.history[k].x, n.history[k].y, n.history[k].z);
-                                    ctx.lineTo(hp.x, hp.y);
-                                }
-                                ctx.strokeStyle = mods.overdrive ? 'rgba(244,143,177,0.3)' : 'rgba(79,195,247,0.3)';
-                                ctx.lineWidth = 1.5 * proj.scale;
-                                ctx.stroke();
-                            }
+    const pArr=[], cArr=[], sArr=[], lPos=[], lCol=[];
+    spiralPts.forEach(pt => {
+      const ang = pt.angle - spin * (1.2 - pt.t * 0.5);
+      const r = pt.radius * (0.92 + 0.08 * Math.sin(t*1.5 + pt.t*6)) * (state.multiverseOn ? 1.35 : 1.0);
+      pArr.push(Math.cos(ang)*r, 1.8 + pt.yOff + (1-pt.t)*0.5, Math.sin(ang)*r);
+      cArr.push(coreCol[0]*(1-pt.t)+COLORS.cyan[0]*pt.t, coreCol[1]*(1-pt.t)+COLORS.cyan[1]*pt.t, coreCol[2]*(1-pt.t)+COLORS.cyan[2]*pt.t);
+      sArr.push(14.0 + (1-pt.t)*16.0);
+    });
+    for (let k=0; k<12; k++) {
+      const a = (k/12)*Math.PI*2 + t*0.55;
+      pArr.push(Math.cos(a)*8.75, 0.55+Math.sin(t*3+k)*0.12, Math.sin(a)*8.75);
+      cArr.push(COLORS.orange[0], COLORS.orange[1], COLORS.orange[2]); sArr.push(34.0);
+    }
+    if (state.swarmOn) {
+      const activeNodes = [];
+      for (let i=0; i<state.swarmCount; i++) {
+        const nd = swarmNodes[i], a = nd.angle + t * nd.speed * (state.physicsOn ? state.spiralSpeed : 0.2);
+        const nx = Math.cos(a)*nd.radius, ny = nd.height + Math.sin(t*1.8+nd.phase)*0.45, nz = Math.sin(a)*nd.radius;
+        activeNodes.push([nx, ny, nz]);
+        pArr.push(nx, ny, nz); cArr.push(COLORS.cyan[0], COLORS.cyan[1], COLORS.cyan[2]); sArr.push(28.0);
+        if (i%3===0) { lPos.push(nx,ny,nz,0,2.3,0); lCol.push(coreCol[0],coreCol[1],coreCol[2],COLORS.cyan[0],COLORS.cyan[1],COLORS.cyan[2]); }
+        if (i>0) { const pr=activeNodes[i-1]; lPos.push(nx,ny,nz,pr[0],pr[1],pr[2]); lCol.push(0.15,0.55,0.85,0.15,0.55,0.85); }
+      }
+    }
 
-                            // Dibujar Nodo Central
-                            ctx.fillStyle = isHovered ? '#FFFFFF' : (mods.overdrive ? '#F48FB1' : ((idx%7===0) ? '#4FC3F7' : '#CFD8DC'));
-                            if(mods.net && idx%3===0) ctx.fillRect(proj.x, proj.y, 3*proj.scale, 3*proj.scale); // Cuadrados para red transaccional
-                            else { ctx.beginPath(); ctx.arc(proj.x, proj.y, 1.5*proj.scale, 0, Math.PI*2); ctx.fill(); }
+    if (lPos.length > 0) {
+      gl.useProgram(progLine); gl.uniformMatrix4fv(gl.getUniformLocation(progLine, 'uVP'), false, vp);
+      gl.bindBuffer(gl.ARRAY_BUFFER, linePosBuf); gl.bufferData(gl.ARRAY_BUFFER, new Float32Array(lPos), gl.DYNAMIC_DRAW);
+      const lp = gl.getAttribLocation(progLine, 'aPos'); gl.enableVertexAttribArray(lp); gl.vertexAttribPointer(lp, 3, gl.FLOAT, false, 0, 0);
+      gl.bindBuffer(gl.ARRAY_BUFFER, lineColBuf); gl.bufferData(gl.ARRAY_BUFFER, new Float32Array(lCol), gl.DYNAMIC_DRAW);
+      const lc = gl.getAttribLocation(progLine, 'aCol'); gl.enableVertexAttribArray(lc); gl.vertexAttribPointer(lc, 3, gl.FLOAT, false, 0, 0);
+      gl.drawArrays(gl.LINES, 0, lPos.length / 3);
+    }
 
-                            // Conexiones de Red Transaccional
-                            if(mods.net && idx > 0 && idx % 10 === 0) {
-                                let prevProj = project(nodes[idx-1].history[nodes[idx-1].history.length-1].x, nodes[idx-1].history[nodes[idx-1].history.length-1].y, nodes[idx-1].history[nodes[idx-1].history.length-1].z);
-                                ctx.strokeStyle = 'rgba(255,255,255,0.08)';
-                                ctx.beginPath(); ctx.moveTo(proj.x, proj.y); ctx.lineTo(prevProj.x, prevProj.y); ctx.stroke();
-                            }
-                        }
-                    });
-                });
-            }
+    gl.useProgram(progPart); gl.uniformMatrix4fv(gl.getUniformLocation(progPart, 'uVP'), false, vp);
+    gl.bindBuffer(gl.ARRAY_BUFFER, partPosBuf); gl.bufferData(gl.ARRAY_BUFFER, new Float32Array(pArr), gl.DYNAMIC_DRAW);
+    const pp = gl.getAttribLocation(progPart, 'aPos'); gl.enableVertexAttribArray(pp); gl.vertexAttribPointer(pp, 3, gl.FLOAT, false, 0, 0);
+    gl.bindBuffer(gl.ARRAY_BUFFER, partColBuf); gl.bufferData(gl.ARRAY_BUFFER, new Float32Array(cArr), gl.DYNAMIC_DRAW);
+    const pc = gl.getAttribLocation(progPart, 'aCol'); gl.enableVertexAttribArray(pc); gl.vertexAttribPointer(pc, 3, gl.FLOAT, false, 0, 0);
+    gl.bindBuffer(gl.ARRAY_BUFFER, partSizeBuf); gl.bufferData(gl.ARRAY_BUFFER, new Float32Array(sArr), gl.DYNAMIC_DRAW);
+    const ps = gl.getAttribLocation(progPart, 'aSize'); gl.enableVertexAttribArray(ps); gl.vertexAttribPointer(ps, 1, gl.FLOAT, false, 0, 0);
+    gl.drawArrays(gl.POINTS, 0, pArr.length / 3);
 
-            let cP = project(0,0,0);
+    // Non-overlapping 3D Labels (auto-hide if behind open side HUDs)
+    const wCSS = window.innerWidth, hCSS = window.innerHeight;
+    const leftBlocked = !document.getElementById('hud-left').classList.contains('collapsed');
+    const rightBlocked = !document.getElementById('hud-right').classList.contains('collapsed');
+    labelAnchors.forEach(a => {
+      const el = labelEls[a.id];
+      if (!state.labelsOn || (a.isBldg && !state.campusOn)) { el.style.display = 'none'; return; }
+      const scr = Mat4.project(a.pos, vp, wCSS, hCSS);
+      if (!scr || (leftBlocked && scr.x < 298) || (rightBlocked && scr.x > wCSS - 296) || scr.y < 76 || scr.y > hCSS - 66) {
+        el.style.display = 'none'; return;
+      }
+      el.style.display = 'block';
+      el.style.left = scr.x.toFixed(1) + 'px';
+      el.style.top = scr.y.toFixed(1) + 'px';
+    });
 
-            // MÓDULO PATENTE INTEGRADO Y DINÁMICO
-            if(mods.patent) {
-                let dist = mods.phys ? 200 + Math.sin(t*3)*30 : 160;
-                if(mods.singularity) dist = 90;
-                let quads = [ {x:-dist, y:-dist, txt:dict[lang].q1}, {x:dist, y:-dist, txt:dict[lang].q2}, {x:-dist, y:dist, txt:dict[lang].q3}, {x:dist, y:dist, txt:dict[lang].q4} ];
-                
-                quads.forEach(q => {
-                    let pq = project(q.x, q.y, 0);
-                    renderQ.push({
-                        d: pq.depth,
-                        draw: () => {
-                            // Línea de enlace
-                            ctx.strokeStyle = mods.overdrive ? 'rgba(244,143,177,0.4)' : 'rgba(79,195,247,0.4)';
-                            ctx.lineWidth = 1; ctx.beginPath(); ctx.moveTo(cP.x, cP.y); ctx.lineTo(pq.x, pq.y); ctx.stroke();
-                            
-                            // Interfaz Stealth de Cuadrante
-                            let wQ = 140*pq.scale, hQ = 35*pq.scale;
-                            ctx.fillStyle = 'rgba(10,10,12,0.85)'; ctx.fillRect(pq.x-wQ/2, pq.y-hQ/2, wQ, hQ);
-                            ctx.strokeStyle = mods.overdrive ? '#F48FB1' : '#4FC3F7'; ctx.strokeRect(pq.x-wQ/2, pq.y-hQ/2, wQ, hQ);
-                            
-                            ctx.fillStyle = '#FFF'; ctx.font = (9*pq.scale)+"px monospace"; ctx.textAlign="center";
-                            ctx.fillText(q.txt, pq.x, pq.y+3*pq.scale);
-                        }
-                    });
-                });
-            }
+    // Update Stress Test Latency readout & Oscilloscope
+    const lat = state.stressTestOn ? Math.round(62 + Math.sin(t*7)*24) : Math.round(12 + Math.sin(t*2)*3);
+    const tsLat = document.getElementById('ts-lat');
+    tsLat.textContent = lat + ' ms';
+    tsLat.style.color = lat > 50 ? 'var(--orange)' : 'var(--success)';
+    drawScope(t);
 
-            // NÚCLEO CENTRAL LÚMINA KYBER
-            renderQ.push({
-                d: cP.depth,
-                draw: () => {
-                    // Pulso Biomecánico Central
-                    if(mods.bio) {
-                        ctx.beginPath();
-                        ctx.arc(cP.x, cP.y, (20 + Math.sin(t*6)*10) * cP.scale, 0, Math.PI*2);
-                        ctx.fillStyle = 'rgba(79,195,247,0.15)'; ctx.fill();
-                    }
-                    
-                    ctx.shadowBlur = mods.energy ? 40 : 15;
-                    ctx.shadowColor = mods.overdrive ? '#F48FB1' : '#4FC3F7';
-                    ctx.fillStyle = mods.overdrive ? '#FFFFFF' : '#4FC3F7';
-                    ctx.beginPath(); ctx.arc(cP.x, cP.y, 14*cP.scale, 0, Math.PI*2); ctx.fill();
-                    ctx.shadowBlur = 0;
+    requestAnimationFrame(render);
+  }
 
-                    ctx.strokeStyle = '#CFD8DC'; ctx.lineWidth = 2;
-                    ctx.strokeRect(cP.x - 18*cP.scale, cP.y - 18*cP.scale, 36*cP.scale, 36*cP.scale);
-                    ctx.fillStyle = '#FFF'; ctx.font = "bold 10px monospace"; ctx.fillText("CORE", cP.x, cP.y-25*cP.scale);
-                }
-            });
+  function recalcCoherence(autoState = true) {
+    const raw = (state.intention * state.emotion * state.biology) / Math.max(state.friction, 0.15);
+    state.cc = Math.max(0.05, Math.min(1.0, raw));
+    if (autoState) {
+      if (state.cc <= 0.30) state.dynState = 'fragmentado';
+      else if (state.cc <= 0.60) state.dynState = 'activado';
+      else if (state.cc <= 0.80) state.dynState = 'resonante';
+      else if (state.cc <= 0.92) state.dynState = 'luminico';
+      else state.dynState = 'trascendente';
+    }
+    updateUI();
+  }
 
-            // EJECUTAR RENDER ORDENADO (PAINTER'S ALGORITHM)
-            renderQ.sort((a,b) => b.d - a.d).forEach(q => q.draw());
+  function updateAudioBtn() {
+    const b = document.getElementById('btn-audio');
+    b.textContent = state.audioOn
+      ? I18N[state.lang].btnAudioOn.replace('528', state.somaFreq)
+      : I18N[state.lang].btnAudioOff.replace('528', state.somaFreq);
+    b.classList.toggle('active', state.audioOn);
+  }
+  function updateModeButtons() { document.querySelectorAll('.mode-btn').forEach(b => b.classList.toggle('active', b.dataset.mode === state.mode)); }
+  function triggerLuminaConfrontation() {
+    const pct = Math.round(state.cc * 100);
+    showToast('LÚMINA-KYBER: ' + I18N[state.lang].luminaMessages[state.dynState].replace('{pct}', pct));
+    triggerSomaPulse(true); addAudit(`LÚMINA-KYBER (${pct}%)`);
+  }
+  function renderTour() {
+    const tc = document.getElementById('tour-card');
+    tc.classList.toggle('open', state.tourOpen);
+    if (!state.tourOpen) return;
+    const st = I18N[state.lang].tourSteps[state.tourStep];
+    document.getElementById('tour-tag').textContent = st.tag;
+    document.getElementById('tour-title').textContent = st.title;
+    document.getElementById('tour-body').textContent = st.body;
+    document.getElementById('tour-in').textContent = st.i;
+    document.getElementById('tour-proc').textContent = st.p;
+    document.getElementById('tour-out').textContent = st.o;
+    setCameraPreset(st.mode); updateModeButtons();
+  }
 
-            // LÓGICA DE INTERACCIÓN AVANZADA HUD (OVERLAYS)
-            const insp = document.getElementById('node-inspector');
-            if(hoveredNodeData) {
-                // Dibujar Retícula de Selección Puntero -> Nodo
-                ctx.strokeStyle = '#FFFFFF'; ctx.lineWidth = 0.5;
-                ctx.beginPath(); ctx.moveTo(currentMouse.x, currentMouse.y); ctx.lineTo(hoveredNodeData.px, hoveredNodeData.py); ctx.stroke();
-                ctx.beginPath(); ctx.arc(hoveredNodeData.px, hoveredNodeData.py, 10, 0, Math.PI*2); ctx.stroke();
+  function updateUI() {
+    const d = I18N[state.lang], ccStr = state.cc.toFixed(2);
+    document.getElementById('val-cc').textContent = ccStr;
+    document.getElementById('cc-badge').textContent = ccStr;
+    document.getElementById('ts-cc').textContent = ccStr;
+    const bpm = Math.round(92 - state.biology * 30);
+    document.getElementById('ts-hrv').textContent = bpm + ' BPM';
+    document.getElementById('ts-freq').textContent = state.somaFreq + ' Hz';
+    document.getElementById('scope-hz').textContent = `${state.somaFreq} Hz · ${bpm} BPM`;
 
-                // Actualizar HUD
-                document.getElementById('insp-id').innerText = hoveredNodeData.id;
-                document.getElementById('insp-freq').innerText = hoveredNodeData.freq;
-                document.getElementById('insp-status').innerText = hoveredNodeData.stat;
-                document.getElementById('insp-vel').innerText = hoveredNodeData.vel;
-                insp.style.display = 'block';
-            } else {
-                insp.style.display = 'none';
-            }
-        }
+    document.getElementById('val-ccc').textContent = state.cccProjected.toFixed(2);
+    document.getElementById('val-exitos').textContent = state.exitos;
+    document.getElementById('val-progress').textContent = ((state.exitos * state.cccProjected) / Math.max(state.friction, 0.15)).toFixed(2);
 
-        render();
-    </script>
+    document.getElementById('out-int').textContent = state.intention.toFixed(2);
+    document.getElementById('out-emo').textContent = state.emotion.toFixed(2);
+    document.getElementById('out-bio').textContent = state.biology.toFixed(2);
+    document.getElementById('out-fri').textContent = state.friction.toFixed(2);
+    document.getElementById('out-speed').textContent = state.spiralSpeed.toFixed(1) + 'x';
+    document.getElementById('out-freq').textContent = state.somaFreq + ' Hz';
+    document.getElementById('out-swarm').textContent = state.swarmCount;
+
+    const pill = document.getElementById('top-state-pill');
+    const stMap = { fragmentado: d.stFrag, activado: d.stAct, resonante: d.stRes, luminico: d.stLum, trascendente: d.stTrans };
+    const stCol = { fragmentado: '#94A3B8', activado: '#FF6B35', resonante: '#4FC3F7', luminico: '#F8FAFC', trascendente: '#8B5CF6' };
+    pill.textContent = stMap[state.dynState]; pill.style.color = stCol[state.dynState];
+    document.querySelectorAll('.state-btn').forEach(b => b.classList.toggle('active', b.dataset.state === state.dynState));
+
+    const pct = Math.round(state.cc * 100);
+    document.getElementById('lumina-msg').textContent = d.luminaMessages[state.dynState].replace('{pct}', pct);
+    const px = d.paradoxes[state.paradoxIdx % d.paradoxes.length];
+    document.getElementById('cat-name').textContent = px.cat;
+    document.getElementById('cat-paradox').textContent = px.q;
+    document.getElementById('mission-name').textContent = px.m;
+    document.getElementById('mission-desc').textContent = px.md;
+    document.getElementById('soma-status').textContent = d.somaStatus.replace('{f}', state.somaFreq);
+    updateAudioBtn();
+
+    document.getElementById('prc-json').textContent = JSON.stringify({
+      timestamp: Math.floor(Date.now()/1000), command_type: "PILOT_SYNC",
+      dynamic_state: state.dynState.toUpperCase(), friction_type: state.frictionType.toUpperCase(),
+      cc_current: Number(state.cc.toFixed(2)),
+      visualization_data: { option_A: { ccc_projected: 0.45, vector_color: "#1C77C3" }, option_B: { ccc_projected: 0.85, vector_color: "#FF6B35" } },
+      soma_command: { route: state.hybridOn ? "MRS_SOFTWARE" : "BLE_USB", frequency_hz: state.somaFreq, stress_test: state.stressTestOn }
+    }, null, 2);
+    if (state.tourOpen) renderTour();
+  }
+
+  function applyLanguage(lang) {
+    state.lang = lang; document.documentElement.lang = lang;
+    const d = I18N[lang];
+    document.querySelectorAll('[data-i18n]').forEach(el => { const k = el.getAttribute('data-i18n'); if (d[k]) el.textContent = d[k]; });
+    document.querySelectorAll('.lang-btn').forEach(b => b.classList.toggle('active', b.dataset.lang === lang));
+    updateLabelTexts(); updateUI();
+  }
+
+  let toastTimer = null;
+  function showToast(msg) {
+    const t = document.getElementById('toast'); t.textContent = msg; t.classList.add('show');
+    clearTimeout(toastTimer); toastTimer = setTimeout(() => t.classList.remove('show'), 3400);
+  }
+  function addAudit(msg) {
+    const time = new Date().toLocaleTimeString([], { hour:'2-digit', minute:'2-digit', second:'2-digit' });
+    state.auditLog.unshift(`[${time}] ${msg}`);
+    if (state.auditLog.length > 18) state.auditLog.pop();
+    document.getElementById('audit-log').innerHTML = state.auditLog.map(x => `<div>• ${x}</div>`).join('');
+  }
+  function animatePrcPipeline() {
+    ['prc-s1','prc-s2','prc-s3','prc-s4','prc-s5'].forEach((id, idx, arr) => {
+      setTimeout(() => { arr.forEach(x => document.getElementById(x).classList.remove('lit')); document.getElementById(id).classList.add('lit'); if (idx===arr.length-1) triggerSomaPulse(true); }, idx*240);
+    });
+  }
+
+  function toggleZenMode() {
+    state.zenMode = !state.zenMode;
+    document.getElementById('hud-left').classList.toggle('collapsed', state.zenMode);
+    document.getElementById('hud-right').classList.toggle('collapsed', state.zenMode);
+    document.getElementById('btn-toggle-left').classList.toggle('active', !state.zenMode);
+    document.getElementById('btn-toggle-right').classList.toggle('active', !state.zenMode);
+    document.getElementById('btn-zen').classList.toggle('active', state.zenMode);
+    if (state.zenMode) { state.tourOpen = false; state.scopeOn = false; renderTour(); document.getElementById('scope-hud').classList.remove('open'); document.getElementById('btn-tour').classList.remove('active'); document.getElementById('btn-scope').classList.remove('active'); }
+  }
+
+  document.querySelectorAll('.lang-btn').forEach(b => b.addEventListener('click', () => applyLanguage(b.dataset.lang)));
+  document.querySelectorAll('.tab-l').forEach(b => b.addEventListener('click', () => {
+    document.querySelectorAll('.tab-l').forEach(x => x.classList.remove('active')); b.classList.add('active');
+    document.querySelectorAll('.tab-pane-l').forEach(p => p.style.display = p.id === b.dataset.tab ? 'block' : 'none');
+  }));
+  document.querySelectorAll('.tab-r').forEach(b => b.addEventListener('click', () => {
+    document.querySelectorAll('.tab-r').forEach(x => x.classList.remove('active')); b.classList.add('active');
+    document.querySelectorAll('.tab-pane-r').forEach(p => p.style.display = p.id === b.dataset.tab ? 'block' : 'none');
+  }));
+
+  ['in-int','in-emo','in-bio','in-fri'].forEach(id => {
+    document.getElementById(id).addEventListener('input', e => {
+      const v = parseFloat(e.target.value);
+      if(id==='in-int') state.intention=v; if(id==='in-emo') state.emotion=v; if(id==='in-bio') state.biology=v; if(id==='in-fri') state.friction=v;
+      recalcCoherence(true);
+    });
+  });
+  document.querySelectorAll('.ftype-btn').forEach(b => b.addEventListener('click', () => {
+    document.querySelectorAll('.ftype-btn').forEach(x => x.classList.remove('active')); b.classList.add('active');
+    state.frictionType = b.dataset.ftype; state.paradoxIdx = { cog:0, emo:1, bio:3 }[state.frictionType] ?? 0; updateUI();
+  }));
+  document.getElementById('in-speed').addEventListener('input', e => { state.spiralSpeed = parseFloat(e.target.value); updateUI(); });
+  document.getElementById('in-freq').addEventListener('input', e => { state.somaFreq = parseInt(e.target.value,10); updateAudioFreq(); updateUI(); });
+  document.getElementById('in-swarm').addEventListener('input', e => { state.swarmCount = parseInt(e.target.value,10); updateUI(); });
+
+  document.querySelectorAll('.state-btn').forEach(b => b.addEventListener('click', () => {
+    state.dynState = b.dataset.state;
+    state.cc = { fragmentado:0.24, activado:0.45, resonante:0.72, luminico:0.88, trascendente:0.96 }[state.dynState];
+    updateUI();
+  }));
+  function bindSwitch(id, prop) {
+    const el = document.getElementById(id);
+    el.addEventListener('click', () => { state[prop] = !state[prop]; el.classList.toggle('on', state[prop]); updateUI(); });
+  }
+  bindSwitch('sw-swarm','swarmOn'); bindSwitch('sw-physics','physicsOn'); bindSwitch('sw-hybrid','hybridOn');
+  bindSwitch('sw-shaders','shadersOn'); bindSwitch('sw-campus','campusOn');
+  bindSwitch('sw-biowave','bioWaveOn'); bindSwitch('sw-multiverse','multiverseOn'); bindSwitch('sw-stress','stressTestOn');
+
+  document.querySelectorAll('.mode-btn').forEach(b => b.addEventListener('click', () => { setCameraPreset(b.dataset.mode); updateModeButtons(); }));
+  document.getElementById('btn-reset-cam').addEventListener('click', () => { setCameraPreset('overview'); updateModeButtons(); });
+  document.getElementById('btn-zen').addEventListener('click', toggleZenMode);
+  document.getElementById('btn-scope').addEventListener('click', e => {
+    state.scopeOn = !state.scopeOn;
+    if (state.scopeOn) { state.tourOpen = false; renderTour(); document.getElementById('btn-tour').classList.remove('active'); }
+    document.getElementById('scope-hud').classList.toggle('open', state.scopeOn);
+    e.target.classList.toggle('active', state.scopeOn);
+  });
+  document.getElementById('btn-toggle-left').addEventListener('click', e => {
+    const p = document.getElementById('hud-left'); p.classList.toggle('collapsed'); e.target.classList.toggle('active', !p.classList.contains('collapsed'));
+  });
+  document.getElementById('btn-toggle-right').addEventListener('click', e => {
+    const p = document.getElementById('hud-right'); p.classList.toggle('collapsed'); e.target.classList.toggle('active', !p.classList.contains('collapsed'));
+  });
+  document.getElementById('btn-toggle-labels').addEventListener('click', e => { state.labelsOn = !state.labelsOn; e.target.classList.toggle('active', state.labelsOn); });
+  document.getElementById('btn-audio').addEventListener('click', () => toggleAudio());
+  document.getElementById('btn-touch-core').addEventListener('click', triggerLuminaConfrontation);
+  document.getElementById('btn-next-paradox').addEventListener('click', () => { state.paradoxIdx++; updateUI(); });
+  document.getElementById('btn-complete-act').addEventListener('click', () => {
+    state.exitos++; state.emotion = Math.min(1, state.emotion+0.08); state.biology = Math.min(1, state.biology+0.08);
+    document.getElementById('in-emo').value = state.emotion; document.getElementById('in-bio').value = state.biology;
+    recalcCoherence(true); addAudit(`Fracaso Noble (+1 Éxito)`); showToast(I18N[state.lang].toastAct);
+  });
+  document.getElementById('btn-empty-win').addEventListener('click', () => {
+    state.friction = Math.min(1, state.friction+0.14); document.getElementById('in-fri').value = state.friction;
+    recalcCoherence(true); addAudit(`Victoria Vacía (0 Éxitos)`); showToast(I18N[state.lang].toastEmptyWin);
+  });
+  document.getElementById('btn-run-prc').addEventListener('click', animatePrcPipeline);
+  document.querySelectorAll('.scen-btn').forEach(b => b.addEventListener('click', () => {
+    document.querySelectorAll('.scen-btn').forEach(x => x.classList.remove('active')); b.classList.add('active');
+    const m = { ceo:{i:0.85,e:0.52,b:0.50,f:0.52,px:0,mode:'core'}, hosp:{i:0.88,e:0.48,b:0.46,f:0.56,px:3,mode:'pilotaje'}, edu:{i:0.75,e:0.42,b:0.44,f:0.50,px:1,mode:'inspeccion'}, gov:{i:0.80,e:0.58,b:0.55,f:0.53,px:2,mode:'revelacion'}, corp:{i:0.82,e:0.50,b:0.48,f:0.55,px:0,mode:'activacion'} }[b.dataset.scen];
+    state.intention=m.i; state.emotion=m.e; state.biology=m.b; state.friction=m.f; state.paradoxIdx=m.px;
+    document.getElementById('in-int').value=m.i; document.getElementById('in-emo').value=m.e; document.getElementById('in-bio').value=m.b; document.getElementById('in-fri').value=m.f;
+    recalcCoherence(true); setCameraPreset(m.mode); updateModeButtons(); addAudit(`Escenario: ${b.dataset.scen.toUpperCase()}`);
+  }));
+  document.getElementById('btn-buy-mentor').addEventListener('click', () => {
+    if (state.exitos<1) { showToast(I18N[state.lang].toastNoExito); return; }
+    state.exitos--; updateUI(); addAudit('Mentoría (-1 Éxito)'); showToast(I18N[state.lang].toastMentor);
+  });
+  document.getElementById('btn-donate-node').addEventListener('click', () => {
+    if (state.exitos<1) { showToast(I18N[state.lang].toastNoExito); return; }
+    state.exitos--; triggerSomaPulse(true); updateUI(); addAudit('Donación Nodo (-1 Éxito)'); showToast(I18N[state.lang].toastDonate);
+  });
+  document.getElementById('btn-opt-a').addEventListener('click', () => {
+    state.cccProjected=0.45; state.friction=Math.min(1,state.friction+0.12); document.getElementById('in-fri').value=state.friction;
+    recalcCoherence(true); animatePrcPipeline(); addAudit('Pilotaje A (0.45)'); showToast(I18N[state.lang].toastOptA);
+  });
+  document.getElementById('btn-opt-b').addEventListener('click', () => {
+    state.cccProjected=0.85; state.exitos++; state.friction=Math.max(0.2,state.friction-0.14); state.emotion=Math.min(1,state.emotion+0.12);
+    document.getElementById('in-fri').value=state.friction; document.getElementById('in-emo').value=state.emotion;
+    recalcCoherence(true); animatePrcPipeline(); addAudit('Pilotaje B (0.85) +1 Éxito'); showToast(I18N[state.lang].toastOptB);
+  });
+  document.getElementById('btn-pulse-soma').addEventListener('click', () => triggerSomaPulse(false));
+  document.getElementById('btn-tour').addEventListener('click', () => {
+    state.tourOpen = !state.tourOpen;
+    if (state.tourOpen) { state.scopeOn = false; document.getElementById('scope-hud').classList.remove('open'); document.getElementById('btn-scope').classList.remove('active'); }
+    document.getElementById('btn-tour').classList.toggle('active', state.tourOpen); renderTour();
+  });
+  document.getElementById('btn-tour-close').addEventListener('click', () => { state.tourOpen=false; document.getElementById('btn-tour').classList.remove('active'); renderTour(); });
+  document.getElementById('btn-tour-prev').addEventListener('click', () => { const len=I18N[state.lang].tourSteps.length; state.tourStep=(state.tourStep-1+len)%len; renderTour(); });
+  document.getElementById('btn-tour-next').addEventListener('click', () => { const len=I18N[state.lang].tourSteps.length; state.tourStep=(state.tourStep+1)%len; renderTour(); });
+
+  // Keyboard Shortcuts (1-4 Phases, 0/R Reset, Space SOMA Pulse, H Zen Mode)
+  window.addEventListener('keydown', e => {
+    if (e.key==='1') { setCameraPreset('inspeccion'); updateModeButtons(); }
+    else if (e.key==='2') { setCameraPreset('revelacion'); updateModeButtons(); }
+    else if (e.key==='3') { setCameraPreset('activacion'); updateModeButtons(); }
+    else if (e.key==='4') { setCameraPreset('pilotaje'); updateModeButtons(); }
+    else if (e.key==='0' || e.key.toLowerCase()==='r') { setCameraPreset('overview'); updateModeButtons(); }
+    else if (e.key===' ') { e.preventDefault(); triggerSomaPulse(false); }
+    else if (e.key.toLowerCase()==='h') { toggleZenMode(); }
+  });
+
+  applyLanguage('es'); recalcCoherence(true); addAudit('Sistema AETHOS 3D listo');
+  requestAnimationFrame(render);
+})();
+</script>
 </body>
 </html>
